@@ -1,0 +1,800 @@
+/* ==========================================================================
+   SkillPath AI — Design System & Component Stylesheet
+   Light-first, human-centered EdTech palette with dark mode support
+   ========================================================================== */
+
+/* -------------------------------------------------------
+   1. DESIGN TOKENS — Light Theme (Default)
+   ------------------------------------------------------- */
+:root {
+  /* Brand Palette */
+  --sp-primary: #7c3aed;
+  --sp-primary-hover: #6d28d9;
+  --sp-primary-light: #f3e8ff;
+  --sp-primary-soft: rgba(124, 58, 237, 0.08);
+  --sp-secondary: #8b5cf6;
+
+  /* Surfaces */
+  --sp-background: #faf8ff;
+  --sp-background-alt: #f5f2ff;
+  --sp-surface: #ffffff;
+  --sp-surface-muted: #f8f6fc;
+  --sp-surface-hover: #f5f3ff;
+
+  /* Typography */
+  --sp-text-primary: #1e1b4b;
+  --sp-text-secondary: #475569;
+  --sp-text-muted: #64748b;
+
+  /* Borders */
+  --sp-border: #e6e1f2;
+  --sp-border-strong: #d4cce8;
+  --sp-border-hover: #c4b5fd;
+
+  /* Semantic Accents */
+  --sp-success: #10b981;
+  --sp-success-soft: #ecfdf5;
+  --sp-warning: #f59e0b;
+  --sp-warning-soft: #fffbeb;
+  --sp-danger: #ef4444;
+  --sp-danger-soft: #fef2f2;
+  --sp-info: #3b82f6;
+  --sp-info-soft: #eff6ff;
+
+  /* Radii */
+  --sp-radius-sm: 8px;
+  --sp-radius-md: 12px;
+  --sp-radius-lg: 16px;
+  --sp-radius-xl: 20px;
+  --sp-radius-2xl: 24px;
+
+  /* Shadows — soft diffused */
+  --sp-shadow-sm: 0 1px 3px rgba(30, 27, 75, 0.04),
+                  0 1px 2px rgba(124, 58, 237, 0.03);
+  --sp-shadow-md: 0 6px 20px -4px rgba(30, 27, 75, 0.06),
+                  0 2px 6px -1px rgba(124, 58, 237, 0.04);
+  --sp-shadow-lg: 0 16px 36px -8px rgba(30, 27, 75, 0.09),
+                  0 6px 14px -4px rgba(124, 58, 237, 0.07);
+  --sp-shadow-xl: 0 24px 52px -12px rgba(30, 27, 75, 0.12),
+                  0 10px 24px -6px rgba(124, 58, 237, 0.09);
+
+  /* Transitions */
+  --sp-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --sp-transition-fast: 180ms cubic-bezier(0.4, 0, 0.2, 1);
+  --sp-transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --sp-transition-slow: 500ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* -------------------------------------------------------
+   2. DARK MODE TOKENS (Activated via html.dark)
+   ------------------------------------------------------- */
+html.dark {
+  --sp-primary: #8b5cf6;
+  --sp-primary-hover: #a78bfa;
+  --sp-primary-light: rgba(139, 92, 246, 0.16);
+  --sp-primary-soft: rgba(139, 92, 246, 0.12);
+  --sp-secondary: #7c3aed;
+
+  --sp-background: #0f0d1a;
+  --sp-background-alt: #141122;
+  --sp-surface: #181426;
+  --sp-surface-muted: #1e1930;
+  --sp-surface-hover: #25203a;
+
+  --sp-text-primary: #f3f1fa;
+  --sp-text-secondary: #cbd5e1;
+  --sp-text-muted: #94a3b8;
+
+  --sp-border: #2c2542;
+  --sp-border-strong: #3b3259;
+  --sp-border-hover: #6d28d9;
+
+  --sp-success-soft: rgba(16, 185, 129, 0.14);
+  --sp-warning-soft: rgba(245, 158, 11, 0.14);
+  --sp-danger-soft: rgba(239, 68, 68, 0.14);
+  --sp-info-soft: rgba(59, 130, 246, 0.14);
+
+  --sp-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --sp-shadow-md: 0 8px 24px -4px rgba(0, 0, 0, 0.45);
+  --sp-shadow-lg: 0 18px 40px -8px rgba(0, 0, 0, 0.55);
+  --sp-shadow-xl: 0 24px 56px -12px rgba(0, 0, 0, 0.65);
+}
+
+/* -------------------------------------------------------
+   3. BASE TYPOGRAPHY & EDUCATIONAL BACKGROUND PATTERN
+   ------------------------------------------------------- */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--sp-background);
+  color: var(--sp-text-primary);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--sp-transition-normal),
+              color var(--sp-transition-normal);
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
+
+/* Subtle dot grid + soft pastel blobs (2-5% opacity) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(124, 58, 237, 0.08) 1px, transparent 0),
+    radial-gradient(ellipse 750px 550px at 12% 10%, rgba(139, 92, 246, 0.07), transparent 70%),
+    radial-gradient(ellipse 680px 480px at 88% 18%, rgba(251, 146, 60, 0.05), transparent 65%),
+    radial-gradient(ellipse 650px 520px at 78% 78%, rgba(59, 130, 246, 0.04), transparent 70%);
+  background-size: 28px 28px, 100% 100%, 100% 100%, 100% 100%;
+  pointer-events: none;
+}
+
+html.dark body::before {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.04) 1px, transparent 0),
+    radial-gradient(ellipse 750px 550px at 12% 10%, rgba(139, 92, 246, 0.10), transparent 70%),
+    radial-gradient(ellipse 680px 480px at 88% 18%, rgba(99, 102, 241, 0.08), transparent 65%),
+    radial-gradient(ellipse 650px 520px at 78% 78%, rgba(56, 189, 248, 0.05), transparent 70%);
+}
+
+/* -------------------------------------------------------
+   4. CUSTOM SCROLLBAR
+   ------------------------------------------------------- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--sp-background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--sp-border-strong);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--sp-primary);
+}
+
+/* -------------------------------------------------------
+   5. NAVBAR & NAVIGATION MICRO-INTERACTIONS
+   ------------------------------------------------------- */
+.site-navbar {
+  background: rgba(250, 248, 255, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid transparent;
+  transition: height var(--sp-transition-normal),
+              padding var(--sp-transition-normal),
+              background-color var(--sp-transition-normal),
+              box-shadow var(--sp-transition-normal),
+              border-color var(--sp-transition-normal);
+}
+
+html.dark .site-navbar {
+  background: rgba(15, 13, 26, 0.78);
+}
+
+.site-navbar.navbar-scrolled {
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  border-bottom-color: var(--sp-border);
+  box-shadow: var(--sp-shadow-md);
+}
+
+html.dark .site-navbar.navbar-scrolled {
+  background: rgba(24, 20, 38, 0.92);
+}
+
+.site-navbar .navbar-inner {
+  height: 4.5rem;
+  transition: height var(--sp-transition-normal);
+}
+
+.site-navbar.navbar-scrolled .navbar-inner {
+  height: 3.75rem;
+}
+
+.nav-link {
+  position: relative;
+  color: var(--sp-text-secondary);
+  font-weight: 500;
+  font-size: 0.875rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--sp-radius-md);
+  white-space: nowrap;
+  transition: color var(--sp-transition-fast),
+              background-color var(--sp-transition-fast);
+}
+
+@media (min-width: 1280px) {
+  .nav-link {
+    font-size: 0.9rem;
+    padding: 0.45rem 0.85rem;
+  }
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 0;
+  height: 2px;
+  background: var(--sp-primary);
+  border-radius: 9999px;
+  transform: translateX(-50%);
+  transition: width var(--sp-transition-normal);
+}
+
+.nav-link:hover {
+  color: var(--sp-primary);
+}
+
+.nav-link:hover::after {
+  width: 60%;
+}
+
+.nav-link.active {
+  background: var(--sp-primary-light);
+  color: var(--sp-primary);
+  font-weight: 600;
+}
+
+.nav-link.active::after {
+  display: none;
+}
+
+/* Dropdown menu fade + translateY */
+.nav-dropdown-menu {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition: opacity var(--sp-transition-fast),
+              transform var(--sp-transition-fast),
+              visibility var(--sp-transition-fast);
+}
+
+.nav-dropdown:hover .nav-dropdown-menu,
+.nav-dropdown:focus-within .nav-dropdown-menu,
+.nav-dropdown.open .nav-dropdown-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+/* -------------------------------------------------------
+   6. SURFACES, CARDS & DEPTH LAYERS
+   ------------------------------------------------------- */
+.sp-card,
+.glass-card {
+  background-color: var(--sp-surface);
+  border: 1px solid var(--sp-border);
+  border-radius: var(--sp-radius-xl);
+  box-shadow: var(--sp-shadow-md);
+  transition: transform var(--sp-transition-normal),
+              box-shadow var(--sp-transition-normal),
+              border-color var(--sp-transition-normal),
+              background-color var(--sp-transition-normal);
+}
+
+.sp-card-hover:hover,
+.glass-card-hover:hover {
+  transform: translateY(-5px) scale(1.01);
+  border-color: var(--sp-border-hover);
+  box-shadow: var(--sp-shadow-lg);
+}
+
+.sp-card-hover .card-icon-shift,
+.glass-card-hover .card-icon-shift {
+  transition: transform var(--sp-transition-normal);
+}
+
+.sp-card-hover:hover .card-icon-shift,
+.glass-card-hover:hover .card-icon-shift {
+  transform: translateY(-3px);
+}
+
+.sp-surface-muted {
+  background-color: var(--sp-surface-muted);
+  border: 1px solid var(--sp-border);
+}
+
+/* -------------------------------------------------------
+   7. BUTTONS & INTERACTIVE PILLS
+   ------------------------------------------------------- */
+.sp-btn-primary,
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 55%, #5b21b6 100%);
+  color: #ffffff;
+  border-radius: var(--sp-radius-md);
+  box-shadow: 0 8px 20px -4px rgba(124, 58, 237, 0.35);
+  transition: transform var(--sp-transition-fast),
+              box-shadow var(--sp-transition-fast),
+              filter var(--sp-transition-fast);
+}
+
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  animation: shimmerSweep 5.5s infinite ease-in-out;
+  pointer-events: none;
+}
+
+@keyframes shimmerSweep {
+  0%   { left: -100%; }
+  22%  { left: 150%; }
+  100% { left: 150%; }
+}
+
+.sp-btn-primary:hover,
+.btn-shimmer:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -5px rgba(124, 58, 237, 0.42);
+  filter: brightness(1.05);
+}
+
+.sp-btn-primary:active,
+.btn-shimmer:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: 0 4px 12px -2px rgba(124, 58, 237, 0.28);
+}
+
+.sp-btn-secondary {
+  background-color: var(--sp-surface);
+  color: var(--sp-text-primary);
+  border: 1px solid var(--sp-border-strong);
+  border-radius: var(--sp-radius-md);
+  box-shadow: var(--sp-shadow-sm);
+  transition: transform var(--sp-transition-fast),
+              box-shadow var(--sp-transition-fast),
+              border-color var(--sp-transition-fast),
+              background-color var(--sp-transition-fast);
+}
+
+.sp-btn-secondary:hover {
+  transform: translateY(-2px);
+  background-color: var(--sp-surface-hover);
+  border-color: var(--sp-border-hover);
+  box-shadow: var(--sp-shadow-md);
+}
+
+.sp-btn-secondary:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.preset-btn {
+  background-color: var(--sp-surface);
+  color: var(--sp-text-secondary);
+  border: 1px solid var(--sp-border);
+  border-radius: var(--sp-radius-md);
+  box-shadow: var(--sp-shadow-sm);
+  transition: transform var(--sp-transition-fast),
+              background-color var(--sp-transition-fast),
+              border-color var(--sp-transition-fast),
+              color var(--sp-transition-fast),
+              box-shadow var(--sp-transition-fast);
+}
+
+.preset-btn:hover {
+  background-color: var(--sp-primary-light);
+  border-color: var(--sp-border-hover);
+  color: var(--sp-primary);
+  transform: translateY(-2px);
+  box-shadow: var(--sp-shadow-md);
+}
+
+.preset-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* -------------------------------------------------------
+   8. FORMS & INPUT UX
+   ------------------------------------------------------- */
+.sp-input,
+select.custom-select {
+  background-color: var(--sp-surface);
+  color: var(--sp-text-primary);
+  border: 1.5px solid var(--sp-border);
+  border-radius: var(--sp-radius-md);
+  transition: border-color var(--sp-transition-fast),
+              box-shadow var(--sp-transition-fast),
+              background-color var(--sp-transition-fast);
+}
+
+.sp-input:hover,
+select.custom-select:hover {
+  border-color: var(--sp-border-strong);
+}
+
+.sp-input:focus,
+select.custom-select:focus {
+  outline: none;
+  border-color: var(--sp-primary);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.14);
+}
+
+.sp-input::placeholder {
+  color: var(--sp-text-muted);
+}
+
+select.custom-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237c3aed' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 14px;
+  padding-right: 2.5rem;
+}
+
+select.custom-select option {
+  background-color: var(--sp-surface);
+  color: var(--sp-text-primary);
+}
+
+/* -------------------------------------------------------
+   9. HERO & ILLUSTRATION COMPOSITION
+   ------------------------------------------------------- */
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 1rem;
+  border-radius: 9999px;
+  background-color: var(--sp-surface);
+  border: 1px solid var(--sp-border);
+  box-shadow: var(--sp-shadow-sm);
+  color: var(--sp-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.hero-illustration-frame {
+  position: relative;
+  border-radius: var(--sp-radius-2xl);
+  overflow: visible;
+}
+
+.hero-illustration-img {
+  border-radius: var(--sp-radius-2xl);
+  -webkit-mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000 68%, transparent 100%);
+  mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000 68%, transparent 100%);
+}
+
+html.dark .hero-illustration-img {
+  -webkit-mask-image: none;
+  mask-image: none;
+  border: 1px solid var(--sp-border);
+  box-shadow: var(--sp-shadow-xl);
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-7px); }
+}
+
+.float-animation {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.float-animation-delayed {
+  animation: floatSlow 7s ease-in-out 1.2s infinite;
+}
+
+/* Progress Ring SVG */
+.progress-ring {
+  transform: rotate(-90deg);
+}
+
+.progress-ring__circle-bg {
+  fill: none;
+  stroke: var(--sp-border);
+}
+
+.progress-ring__circle {
+  fill: none;
+  stroke: var(--sp-primary);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1.2s var(--sp-ease);
+}
+
+/* -------------------------------------------------------
+   10. PLANNER SIDEBAR
+   ------------------------------------------------------- */
+.planner-sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--sp-radius-md);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--sp-text-secondary);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color var(--sp-transition-fast),
+              color var(--sp-transition-fast),
+              transform var(--sp-transition-fast);
+}
+
+.planner-sidebar-item i {
+  width: 18px;
+  text-align: center;
+  transition: transform var(--sp-transition-fast), color var(--sp-transition-fast);
+}
+
+.planner-sidebar-item:hover {
+  background-color: var(--sp-surface-hover);
+  color: var(--sp-text-primary);
+}
+
+.planner-sidebar-item:hover i {
+  transform: translateX(2px);
+  color: var(--sp-primary);
+}
+
+.planner-sidebar-item.planner-sidebar-active {
+  background-color: var(--sp-primary-light);
+  color: var(--sp-primary);
+  font-weight: 600;
+}
+
+.planner-sidebar-item.planner-sidebar-active i {
+  color: var(--sp-primary);
+}
+
+/* -------------------------------------------------------
+   11. LEARNING PATHS CAROUSEL & CATEGORY TINTS
+   ------------------------------------------------------- */
+.learning-paths-scroll {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.4rem 0.25rem 0.75rem;
+  scrollbar-width: none;
+}
+
+.learning-paths-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.learning-paths-scroll > * {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}
+
+.path-card-lavender {
+  background: linear-gradient(150deg, rgba(139, 92, 246, 0.08) 0%, var(--sp-surface) 85%);
+  border-color: rgba(139, 92, 246, 0.22);
+}
+
+.path-card-blue {
+  background: linear-gradient(150deg, rgba(59, 130, 246, 0.08) 0%, var(--sp-surface) 85%);
+  border-color: rgba(59, 130, 246, 0.22);
+}
+
+.path-card-orange {
+  background: linear-gradient(150deg, rgba(245, 158, 11, 0.08) 0%, var(--sp-surface) 85%);
+  border-color: rgba(245, 158, 11, 0.22);
+}
+
+.path-card-purple {
+  background: linear-gradient(150deg, rgba(124, 58, 237, 0.09) 0%, var(--sp-surface) 85%);
+  border-color: rgba(124, 58, 237, 0.24);
+}
+
+.path-card-green {
+  background: linear-gradient(150deg, rgba(16, 185, 129, 0.08) 0%, var(--sp-surface) 85%);
+  border-color: rgba(16, 185, 129, 0.22);
+}
+
+.path-card-pink {
+  background: linear-gradient(150deg, rgba(236, 72, 153, 0.08) 0%, var(--sp-surface) 85%);
+  border-color: rgba(236, 72, 153, 0.22);
+}
+
+/* -------------------------------------------------------
+   12. WEEK CARDS & PROGRESS FEEDBACK
+   ------------------------------------------------------- */
+.week-card-mastered {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.06) 0%, var(--sp-surface) 75%);
+}
+
+.week-card-active {
+  border-color: rgba(124, 58, 237, 0.32);
+}
+
+.week-card-locked {
+  opacity: 0.7;
+  filter: grayscale(0.45);
+  cursor: not-allowed;
+}
+
+.accordion-content {
+  transition: opacity var(--sp-transition-normal);
+}
+
+@keyframes progressGlow {
+  0%   { box-shadow: 0 0 0 rgba(124, 58, 237, 0); }
+  50%  { box-shadow: 0 0 14px rgba(124, 58, 237, 0.45); }
+  100% { box-shadow: 0 0 0 rgba(124, 58, 237, 0); }
+}
+
+.progress-glow-pulse {
+  animation: progressGlow 0.9s ease-out;
+}
+
+/* Drag & Drop */
+.drag-over {
+  border-color: var(--sp-primary) !important;
+  background-color: var(--sp-primary-soft) !important;
+  box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.12);
+}
+
+/* -------------------------------------------------------
+   13. LOADING STEPS & SKELETON LOADERS
+   ------------------------------------------------------- */
+.loading-step {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--sp-radius-md);
+  border: 1px solid var(--sp-border);
+  background-color: var(--sp-surface-muted);
+  color: var(--sp-text-muted);
+  transition: all var(--sp-transition-normal);
+}
+
+.loading-step-active {
+  background-color: var(--sp-primary-light);
+  border-color: var(--sp-border-hover);
+  color: var(--sp-primary);
+  font-weight: 600;
+}
+
+.loading-step-done {
+  background-color: var(--sp-success-soft);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: var(--sp-success);
+}
+
+@keyframes skeleton-pulse {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--sp-border) 25%,
+    var(--sp-surface-hover) 50%,
+    var(--sp-border) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+  border-radius: var(--sp-radius-md);
+}
+
+/* -------------------------------------------------------
+   14. SUBTLE EDUCATIONAL PATTERNS & SCROLL REVEAL
+   ------------------------------------------------------- */
+.section-wave-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg width='1440' height='320' viewBox='0 0 1440 320' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 192C240 128 480 256 720 192C960 128 1200 224 1440 160' stroke='%237c3aed' stroke-opacity='0.06' stroke-width='2'/%3E%3Cpath d='M0 240C320 176 640 288 960 224C1200 176 1320 208 1440 192' stroke='%238b5cf6' stroke-opacity='0.045' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: top center;
+  background-size: cover;
+}
+
+.bg-pattern-dots {
+  background-image: radial-gradient(rgba(124, 58, 237, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity var(--sp-transition-slow),
+              transform var(--sp-transition-slow);
+}
+
+.scroll-reveal.revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.page-transition-in {
+  animation: pageFadeIn 240ms var(--sp-ease) forwards;
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Checkmark scale pop */
+@keyframes checkPop {
+  0%   { transform: scale(0.6); }
+  70%  { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+.check-pop {
+  animation: checkPop 250ms var(--sp-ease);
+}
+
+/* -------------------------------------------------------
+   15. RESPONSIVE TOUCH TARGETS & REDUCED MOTION
+   ------------------------------------------------------- */
+@media (max-width: 768px) {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .planner-sidebar-scroll {
+    display: flex;
+    overflow-x: auto;
+    gap: 0.5rem;
+    padding-bottom: 0.25rem;
+    scrollbar-width: none;
+  }
+
+  .planner-sidebar-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .planner-sidebar-item {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  .scroll-reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

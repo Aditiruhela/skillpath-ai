@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkillPath — Personal Learning Companion &amp; Career Study Planner</title>
+
+    <!-- Prevent theme flash before initial paint -->
+    <script>
+        if (localStorage.getItem('skillpath_theme') === 'dark') {
+            document.documentElement.classList.remove('light');
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+
+    <!-- Tailwind CSS CDN & Brand Palette Configuration -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#faf5ff',
+                            100: '#f3e8ff',
+                            200: '#e9d5ff',
+                            300: '#d8b4fe',
+                            400: '#a78bfa',
+                            500: '#7c3aed',
+                            600: '#6d28d9',
+                            700: '#5b21b6',
+                            800: '#4c1d95',
+                            900: '#3b0764'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- PDF.js for Client-Side PDF Resume Parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <!-- Google Fonts: Plus Jakarta Sans + Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Master Design System Stylesheet -->
+    <link rel="stylesheet" href="style.css?v=3.0">
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-brand-500 selection:text-white">
+
+    <!-- ======================================================================
+         1. STICKY / FLOATING NAVBAR
+         ====================================================================== -->
+    <header id="siteNavbar" class="site-navbar sticky top-0 z-40">
+        <div class="navbar-inner max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 lg:gap-3">
+            <!-- Brand Logo -->
+            <a href="#top" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;" class="flex items-center gap-2 flex-shrink-0 cursor-pointer">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-violet-600 to-purple-500 flex items-center justify-center text-white shadow-sm">
+                    <i class="fa-solid fa-graduation-cap text-sm sm:text-base"></i>
+                </div>
+                <span class="font-display text-lg sm:text-xl font-extrabold tracking-tight text-[var(--sp-text-primary)]">SkillPath</span>
+            </a>
+
+            <!-- Center Desktop Navigation -->
+            <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0">
+                <a href="#top" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;" class="nav-link active">Home</a>
+
+                <div class="relative nav-dropdown">
+                    <button type="button" class="nav-link flex items-center gap-1 cursor-pointer" aria-haspopup="true">
+                        <span>Learn</span>
+                        <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                    </button>
+                    <div class="nav-dropdown-menu absolute left-0 top-full pt-2 w-56 z-50">
+                        <div class="sp-card p-2 shadow-xl space-y-1">
+                            <button type="button" onclick="scrollToPlanner()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)] hover:text-[var(--sp-primary)] flex items-center gap-2.5 transition cursor-pointer">
+                                <i class="fa-solid fa-wand-magic-sparkles text-[var(--sp-primary)] w-4"></i> Study Planner
+                            </button>
+                            <button type="button" onclick="scrollToSection('skillExplorationSection')" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)] hover:text-[var(--sp-primary)] flex items-center gap-2.5 transition cursor-pointer">
+                                <i class="fa-solid fa-compass text-blue-500 w-4"></i> Explore Skills
+                            </button>
+                            <button type="button" onclick="toggleHowToUseModal(true)" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)] hover:text-[var(--sp-primary)] flex items-center gap-2.5 transition cursor-pointer">
+                                <i class="fa-solid fa-circle-question text-emerald-500 w-4"></i> How SkillPath Works
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <a href="#learningPathsSection" onclick="scrollToSection('learningPathsSection'); return false;" class="nav-link">Roadmaps</a>
+                <a href="#projectsSection" onclick="scrollToSection('projectsSection'); return false;" class="nav-link">Projects</a>
+                <a href="#resourcesSection" onclick="scrollToSection('resourcesSection'); return false;" class="nav-link">Resources</a>
+                <a href="#communitySection" onclick="scrollToSection('communitySection'); return false;" class="nav-link">Community</a>
+            </nav>
+
+            <!-- Right Utility & Motivation Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+                <!-- Search Role Trigger -->
+                <button type="button" onclick="focusPlannerSearch()" class="hidden sm:inline-flex w-9 h-9 rounded-full bg-[var(--sp-surface)] hover:bg-[var(--sp-surface-hover)] border border-[var(--sp-border)] text-[var(--sp-text-secondary)] hover:text-[var(--sp-primary)] items-center justify-center transition cursor-pointer shadow-sm" aria-label="Search roles and skills" title="Search Roles &amp; Skills">
+                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                </button>
+
+                <!-- Notifications Popover -->
+                <div id="navNotifWrapper" class="relative hidden sm:block">
+                    <button type="button" onclick="toggleNavPopover('navNotifPopover')" class="w-9 h-9 rounded-full bg-[var(--sp-surface)] hover:bg-[var(--sp-surface-hover)] border border-[var(--sp-border)] text-[var(--sp-text-secondary)] hover:text-[var(--sp-primary)] flex items-center justify-center transition cursor-pointer shadow-sm relative" aria-label="Study reminders" title="Study Reminders">
+                        <i class="fa-regular fa-bell text-sm"></i>
+                        <span class="w-2 h-2 rounded-full bg-[var(--sp-primary)] absolute top-1.5 right-2"></span>
+                    </button>
+                    <div id="navNotifPopover" class="hidden absolute right-0 top-full mt-2 w-72 sp-card p-4 shadow-xl z-50 space-y-2.5">
+                        <div class="flex items-center justify-between border-b border-[var(--sp-border)] pb-2">
+                            <span class="text-xs font-bold text-[var(--sp-text-primary)]">Study Tips</span>
+                            <button type="button" onclick="toggleHowToUseModal(true)" class="text-[11px] font-semibold text-[var(--sp-primary)] hover:underline cursor-pointer">Guide</button>
+                        </div>
+                        <p class="text-xs text-[var(--sp-text-secondary)] leading-relaxed">
+                            Complete a learning resource and verify a mini-project each week to unlock your 10-question mastery quiz.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Saved Plans Button -->
+                <button id="mySavedPlansBtn" type="button" onclick="toggleSavedPlansModal(true)" class="touch-target px-2.5 sm:px-3 py-2 rounded-xl bg-[var(--sp-surface)] hover:bg-[var(--sp-surface-hover)] text-[var(--sp-text-primary)] border border-[var(--sp-border)] transition flex items-center gap-1.5 text-xs font-semibold shadow-sm cursor-pointer" title="Saved Plans">
+                    <i class="fa-regular fa-bookmark text-[var(--sp-primary)]"></i>
+                    <span class="hidden md:inline lg:hidden xl:inline">Saved Plans</span>
+                    <span id="savedCountBadge" class="bg-[var(--sp-primary)] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center">0</span>
+                </button>
+
+                <!-- Learning Streak Pill -->
+                <button type="button" onclick="scrollToSection('achievementsSection')" class="hidden md:inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 text-[11px] xl:text-xs font-bold shadow-sm cursor-pointer hover:scale-[1.02] transition whitespace-nowrap" title="Your Study Streak">
+                    <i class="fa-solid fa-bolt text-amber-500"></i>
+                    <span id="navStreakText">Start Streak</span>
+                </button>
+
+                <!-- Theme Toggle -->
+                <button id="themeToggleBtn" type="button" onclick="toggleTheme()" class="touch-target w-9 h-9 sm:w-auto sm:px-2.5 xl:px-3 sm:py-2 rounded-xl bg-[var(--sp-surface)] hover:bg-[var(--sp-surface-hover)] text-[var(--sp-text-primary)] border border-[var(--sp-border)] transition flex items-center justify-center gap-1.5 text-xs font-semibold shadow-sm cursor-pointer" title="Toggle Light / Dark Mode" aria-label="Toggle Light or Dark Mode">
+                    <i id="themeToggleIcon" class="fa-solid fa-moon text-[var(--sp-primary)]"></i>
+                    <span id="themeToggleLabel" class="hidden xl:inline">Dark</span>
+                </button>
+
+                <!-- Profile Avatar -->
+                <div id="navProfileWrapper" class="relative hidden sm:block">
+                    <button type="button" onclick="toggleNavPopover('navProfilePopover')" class="w-9 h-9 rounded-full bg-gradient-to-tr from-violet-600 to-purple-400 text-white font-bold text-xs flex items-center justify-center shadow-sm cursor-pointer ring-2 ring-[var(--sp-border)] hover:ring-[var(--sp-primary)] transition" aria-label="Learner profile summary">
+                        <i class="fa-solid fa-user"></i>
+                    </button>
+                    <div id="navProfilePopover" class="hidden absolute right-0 top-full mt-2 w-60 sp-card p-4 shadow-xl z-50 space-y-3">
+                        <div class="flex items-center gap-2.5 border-b border-[var(--sp-border)] pb-2.5">
+                            <div class="w-9 h-9 rounded-full bg-[var(--sp-primary-light)] text-[var(--sp-primary)] flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-user-graduate"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-[var(--sp-text-primary)]">SkillPath Learner</p>
+                                <p class="text-[11px] text-[var(--sp-text-muted)]">Streak: <strong id="profileStreakValue" class="text-[var(--sp-primary)]">0 Days</strong></p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="toggleHowToUseModal(true); toggleNavPopover('navProfilePopover');" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--sp-text-secondary)] hover:bg-[var(--sp-surface-hover)] hover:text-[var(--sp-primary)] transition cursor-pointer">
+                            <i class="fa-solid fa-circle-question mr-1.5"></i> How to Use SkillPath
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mobile Hamburger -->
+                <button id="mobileMenuBtn" type="button" onclick="toggleMobileMenu()" class="lg:hidden touch-target w-9 h-9 rounded-xl bg-[var(--sp-surface)] border border-[var(--sp-border)] text-[var(--sp-text-primary)] flex items-center justify-center cursor-pointer" aria-label="Toggle navigation menu" aria-expanded="false">
+                    <i class="fa-solid fa-bars text-sm"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Slide-Down Navigation Menu -->
+        <div id="mobileMenu" class="hidden lg:hidden border-t border-[var(--sp-border)] bg-[var(--sp-surface)] px-4 py-4 space-y-2 shadow-lg">
+            <a href="#top" onclick="scrollToSection('top'); return false;" class="block px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-[var(--sp-primary-light)] text-[var(--sp-primary)]">Home</a>
+            <button type="button" onclick="scrollToPlanner()" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)]">Study Planner</button>
+            <button type="button" onclick="scrollToSection('learningPathsSection')" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)]">Roadmaps</button>
+            <button type="button" onclick="scrollToSection('skillExplorationSection')" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)]">Explore Skills</button>
+            <button type="button" onclick="scrollToSection('projectsSection')" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)]">Projects</button>
+            <button type="button" onclick="scrollToSection('resourcesSection')" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)]">Resources</button>
+            <button type="button" onclick="scrollToSection('communitySection')" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)]">Community</button>
+            <button id="howToUseToggleBtn" type="button" onclick="toggleHowToUseModal(true); toggleMobileMenu(false);" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-[var(--sp-primary)] hover:bg-[var(--sp-surface-hover)]">How to Use SkillPath</button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main id="top" class="flex-grow">
+
+        <!-- ==================================================================
+             2. HERO & HUMAN LEARNING VISUAL
+             ================================================================== -->
+        <section class="relative section-wave-pattern pt-8 pb-12 sm:pt-12 sm:pb-16 overflow-hidden">
+            <!-- Ultra-subtle decorative educational outlines (3-4% opacity) -->
+            <div class="pointer-events-none select-none absolute inset-0 max-w-7xl mx-auto overflow-hidden" aria-hidden="true">
+                <i class="fa-solid fa-code text-6xl text-[var(--sp-primary)] opacity-[0.04] absolute top-10 left-8 rotate-12"></i>
+                <i class="fa-solid fa-book-open text-6xl text-[var(--sp-primary)] opacity-[0.04] absolute bottom-14 left-1/3 -rotate-6"></i>
+                <i class="fa-solid fa-lightbulb text-5xl text-amber-500 opacity-[0.05] absolute top-16 right-1/3"></i>
+            </div>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+
+                    <!-- Left Column: Human-Centered Intro & Credibility Metrics -->
+                    <div class="lg:col-span-6 space-y-6 text-center lg:text-left min-w-0">
+                        <div class="inline-flex justify-center lg:justify-start">
+                            <span class="hero-badge">
+                                <i class="fa-solid fa-graduation-cap text-[var(--sp-primary)]"></i>
+                                <span>Your Personal Learning Companion</span>
+                            </span>
+                        </div>
+
+                        <h1 class="font-display text-[1.95rem] sm:text-5xl lg:text-[2.65rem] xl:text-[3rem] font-extrabold tracking-tight text-[var(--sp-text-primary)] leading-[1.14]">
+                            <span class="lg:whitespace-nowrap">Learn Skills. Build Projects.</span><br>
+                            Grow <span class="text-[var(--sp-primary)] relative inline-block">Your Career.
+                                <svg class="absolute -bottom-1.5 left-0 w-full h-2.5 text-violet-400/70" viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true">
+                                    <path d="M2 7 Q100 1 198 6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
+                                </svg>
+                            </span>
+                        </h1>
+
+                        <p class="text-base sm:text-lg text-[var(--sp-text-secondary)] max-w-xl mx-auto lg:mx-0 leading-relaxed">
+                            Personalized roadmaps, hands-on projects, and curated resources to help you learn any skill — from beginner to job-ready.
+                        </p>
+
+                        <!-- Primary & Secondary Hero CTAs -->
+                        <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-1">
+                            <button type="button" onclick="scrollToPlanner()" class="btn-shimmer touch-target w-full sm:w-auto px-6 py-3.5 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+                                <span>Create My Study Plan</span>
+                                <i class="fa-solid fa-arrow-right text-xs"></i>
+                            </button>
+                            <button type="button" onclick="scrollToSection('learningPathsSection')" class="sp-btn-secondary touch-target w-full sm:w-auto px-6 py-3.5 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fa-regular fa-compass text-[var(--sp-primary)]"></i>
+                                <span>Explore Roadmaps</span>
+                            </button>
+                        </div>
+
+                        <!-- Credibility Metrics Bar -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 max-w-lg mx-auto lg:mx-0 border-t border-[var(--sp-border)]">
+                            <div class="flex items-center gap-2.5 justify-center lg:justify-start">
+                                <div class="w-9 h-9 rounded-xl bg-violet-100 dark:bg-violet-500/20 text-[var(--sp-primary)] flex items-center justify-center flex-shrink-0">
+                                    <i class="fa-solid fa-graduation-cap text-sm"></i>
+                                </div>
+                                <div class="text-left">
+                                    <div class="text-base font-extrabold text-[var(--sp-text-primary)] leading-tight" data-count="50" data-suffix="+">50+</div>
+                                    <div class="text-[11px] font-medium text-[var(--sp-text-muted)]">Skills</div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2.5 justify-center lg:justify-start">
+                                <div class="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-300 flex items-center justify-center flex-shrink-0">
+                                    <i class="fa-solid fa-code text-sm"></i>
+                                </div>
+                                <div class="text-left">
+                                    <div class="text-base font-extrabold text-[var(--sp-text-primary)] leading-tight" data-count="300" data-suffix="+">300+</div>
+                                    <div class="text-[11px] font-medium text-[var(--sp-text-muted)]">Projects</div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2.5 justify-center lg:justify-start">
+                                <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-300 flex items-center justify-center flex-shrink-0">
+                                    <i class="fa-solid fa-book-open text-sm"></i>
+                                </div>
+                                <div class="text-left">
+                                    <div class="text-base font-extrabold text-[var(--sp-text-primary)] leading-tight" data-count="1000" data-suffix="+">1,000+</div>
+                                    <div class="text-[11px] font-medium text-[var(--sp-text-muted)]">Resources</div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2.5 justify-center lg:justify-start">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center flex-shrink-0">
+                                    <i class="fa-solid fa-users text-sm"></i>
+                                </div>
+                                <div class="text-left">
+                                    <div class="text-base font-extrabold text-[var(--sp-text-primary)] leading-tight" data-count="10" data-suffix="K+">10K+</div>
+                                    <div class="text-[11px] font-medium text-[var(--sp-text-muted)]">Learners</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Friendly Student Visual + Floating My Learning Path Card -->
+                    <div class="lg:col-span-6 relative">
+                        <div class="hero-illustration-frame max-w-xl mx-auto">
+                            <div class="float-animation">
+                                <img
+                                    src="assets/images/student-learning-hero.jpg"
+                                    alt="Friendly student studying at a wooden desk with laptop, books, headphones, plant, and coffee mug"
+                                    class="hero-illustration-img w-full h-auto object-cover"
+                                    onerror="this.classList.add('hidden'); document.getElementById('heroIllustrationFallback').classList.remove('hidden');">
+
+                                <!-- Graceful SVG Fallback if image asset is unavailable -->
+                                <div id="heroIllustrationFallback" class="hidden rounded-3xl p-8 bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 dark:from-violet-950 dark:to-slate-900 border border-[var(--sp-border)] text-center space-y-3">
+                                    <div class="w-20 h-20 rounded-2xl bg-white dark:bg-[#181426] mx-auto flex items-center justify-center text-4xl text-[var(--sp-primary)] shadow-md">
+                                        <i class="fa-solid fa-user-graduate"></i>
+                                    </div>
+                                    <p class="text-sm font-bold text-[var(--sp-text-primary)]">Focused Step-by-Step Learning</p>
+                                    <p class="text-xs text-[var(--sp-text-secondary)]">Structured weekly modules, projects &amp; quizzes</p>
+                                </div>
+                            </div>
+
+                            <!-- Floating "My Learning Path" Card -->
+                            <div class="sp-card float-animation-delayed p-4 sm:p-5 w-60 sm:w-64 shadow-xl sm:absolute sm:-bottom-4 sm:right-0 lg:-right-3 mt-4 sm:mt-0 mx-auto relative z-20">
+                                <div class="flex items-center justify-between gap-2 pb-3 border-b border-[var(--sp-border)]">
+                                    <div>
+                                        <h2 class="text-sm font-bold text-[var(--sp-text-primary)] leading-tight">My Learning Path</h2>
+                                        <p id="heroPathSubtitle" class="text-[11px] font-medium text-[var(--sp-text-muted)] mt-0.5">Sample Roadmap</p>
+                                    </div>
+
+                                    <!-- Circular Progress Ring -->
+                                    <div class="relative w-12 h-12 flex items-center justify-center flex-shrink-0">
+                                        <svg class="progress-ring w-12 h-12" viewBox="0 0 44 44">
+                                            <circle class="progress-ring__circle-bg" cx="22" cy="22" r="18" stroke-width="4"></circle>
+                                            <circle id="heroProgressCircle" class="progress-ring__circle" cx="22" cy="22" r="18" stroke-width="4" data-percent="72"></circle>
+                                        </svg>
+                                        <span id="heroProgressPercent" class="absolute text-[11px] font-extrabold text-[var(--sp-text-primary)]">72%</span>
+                                    </div>
+                                </div>
+
+                                <ul id="heroPathSteps" class="space-y-2.5 pt-3">
+                                    <li class="flex items-center gap-2.5 text-xs font-semibold text-[var(--sp-text-primary)]">
+                                        <span class="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[9px]"><i class="fa-solid fa-check"></i></span>
+                                        <span>Learn Basics</span>
+                                    </li>
+                                    <li class="flex items-center gap-2.5 text-xs font-semibold text-[var(--sp-text-primary)]">
+                                        <span class="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[9px]"><i class="fa-solid fa-check"></i></span>
+                                        <span>Build Projects</span>
+                                    </li>
+                                    <li class="flex items-center gap-2.5 text-xs text-[var(--sp-text-muted)]">
+                                        <span class="w-4 h-4 rounded-full border-2 border-[var(--sp-border-strong)]"></span>
+                                        <span>Practice &amp; Revise</span>
+                                    </li>
+                                    <li class="flex items-center gap-2.5 text-xs text-[var(--sp-text-muted)]">
+                                        <span class="w-4 h-4 rounded-full border-2 border-[var(--sp-border-strong)]"></span>
+                                        <span>Get Job Ready</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             3. STUDY PLANNER DASHBOARD CARD + SIDEBAR
+             ================================================================== -->
+        <section id="studyPlannerSection" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 scroll-mt-20 scroll-reveal">
+            <div class="sp-card rounded-[24px] p-4 sm:p-6 lg:p-8 shadow-lg">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+
+                    <!-- Left Learning Dashboard Sidebar -->
+                    <aside aria-label="Learning Dashboard Navigation" class="lg:col-span-3 min-w-0 lg:border-r lg:border-[var(--sp-border)] lg:pr-6">
+                        <div id="plannerSidebarNav" class="planner-sidebar-scroll lg:space-y-1.5">
+                            <!-- Populated dynamically by StudyPlanner.js -->
+                        </div>
+                    </aside>
+
+                    <!-- Right Main Planner Workspace -->
+                    <div class="lg:col-span-9 min-w-0">
+
+                        <!-- Active Tab: Study Planner Form & Resume Upload -->
+                        <div id="plannerFormPanel" class="space-y-6">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--sp-border)] pb-5">
+                                <div>
+                                    <h2 class="font-display text-2xl sm:text-[1.65rem] font-extrabold text-[var(--sp-text-primary)]">
+                                        Build Your Personalized Study Plan
+                                    </h2>
+                                    <p class="text-xs sm:text-sm text-[var(--sp-text-secondary)] mt-1">
+                                        Tell us your goal, current skills, and how much time you have — we'll create a step-by-step roadmap for you.
+                                    </p>
+                                </div>
+
+                                <!-- Input Mode Switcher (Manual vs Resume Upload) -->
+                                <div class="flex items-center gap-2 flex-shrink-0">
+                                    <button type="button" id="tabManualBtn" onclick="switchInputTab('manual')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-[var(--sp-primary)] text-white shadow-sm cursor-pointer">
+                                        <i class="fa-solid fa-pen-to-square"></i> Manual Input
+                                    </button>
+                                    <button type="button" id="tabResumeBtn" onclick="switchInputTab('resume')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-[var(--sp-surface-muted)] text-[var(--sp-text-secondary)] hover:text-[var(--sp-text-primary)] border border-[var(--sp-border)] cursor-pointer">
+                                        <i class="fa-solid fa-file-pdf text-amber-500"></i> Upload Resume
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Resume Uploader Panel (Hidden until Resume tab clicked) -->
+                            <div id="resumeInputPanel" class="hidden space-y-4 p-5 rounded-2xl bg-[var(--sp-surface-muted)] border border-[var(--sp-border)]">
+                                <div id="resumeDropzone"
+                                     class="border-2 border-dashed border-[var(--sp-border-strong)] hover:border-[var(--sp-primary)] rounded-2xl p-7 text-center transition cursor-pointer bg-[var(--sp-surface)] group"
+                                     onclick="document.getElementById('resumeFileInput').click()"
+                                     ondragover="handleDragOver(event)"
+                                     ondragleave="handleDragLeave(event)"
+                                     ondrop="handleFileDrop(event)">
+
+                                    <input type="file" id="resumeFileInput" accept=".txt,.pdf" onchange="handleResumeFileUpload(event)" class="hidden">
+
+                                    <div class="w-12 h-12 rounded-2xl bg-[var(--sp-primary-light)] text-[var(--sp-primary)] mx-auto flex items-center justify-center text-xl mb-3 group-hover:scale-105 transition">
+                                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                                    </div>
+                                    <h4 class="text-sm font-bold text-[var(--sp-text-primary)] mb-1">Upload Your Resume (.pdf or .txt)</h4>
+                                    <p class="text-xs text-[var(--sp-text-secondary)] max-w-sm mx-auto mb-3">
+                                        Drag and drop your resume here, or click to browse files on your device.
+                                    </p>
+                                    <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] text-xs font-semibold text-[var(--sp-text-primary)]">
+                                        <i class="fa-solid fa-folder-open text-[var(--sp-primary)]"></i> Browse Resume
+                                    </span>
+                                </div>
+
+                                <div id="resumeErrorBanner" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-xs font-medium text-rose-700 dark:text-rose-300"></div>
+
+                                <!-- Attached File Card -->
+                                <div id="attachedFileCard" class="hidden p-4 rounded-xl bg-[var(--sp-surface)] border border-[var(--sp-border)] space-y-3 shadow-sm">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            <div id="fileTypeIconContainer" class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg flex-shrink-0">
+                                                <i class="fa-solid fa-file-pdf"></i>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <h5 id="attachedFileName" class="text-xs font-bold text-[var(--sp-text-primary)] truncate">resume.pdf</h5>
+                                                <p id="attachedFileSize" class="text-[11px] text-[var(--sp-text-muted)] font-medium">-- KB</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex items-center gap-2">
+                                            <span id="extractionStatusBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+                                                <i class="fa-solid fa-circle-check"></i> Text Extracted
+                                            </span>
+                                            <button type="button" onclick="removeUploadedFile()" class="p-1.5 rounded-lg text-[var(--sp-text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition cursor-pointer" aria-label="Remove uploaded resume">
+                                                <i class="fa-solid fa-trash text-xs"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="pt-2 border-t border-[var(--sp-border)] flex items-center justify-between text-xs">
+                                        <button type="button" onclick="toggleExtractedTextPreview()" class="text-[var(--sp-primary)] hover:underline font-semibold flex items-center gap-1 cursor-pointer">
+                                            <i class="fa-solid fa-eye text-[11px]"></i> <span id="previewTextBtnLabel">View Extracted Text</span>
+                                        </button>
+                                        <span class="text-[11px] text-[var(--sp-text-muted)]">Processed securely in your browser</span>
+                                    </div>
+
+                                    <div id="extractedTextContainer" class="hidden pt-1">
+                                        <textarea id="resumeText" rows="4" placeholder="Extracted text will appear here..."
+                                            class="sp-input w-full p-3 text-xs font-mono leading-relaxed"></textarea>
+                                    </div>
+                                </div>
+
+                                <div class="flex justify-between items-center flex-wrap gap-3">
+                                    <span id="pdfExtractStatus" class="text-xs font-semibold text-[var(--sp-primary)] hidden flex items-center gap-2">
+                                        <i class="fa-solid fa-spinner animate-spin"></i> Extracting PDF text...
+                                    </span>
+                                    <button type="button" id="analyzeResumeBtn" onclick="analyzeResumeWithAI()" class="sp-btn-primary ml-auto px-5 py-2.5 text-xs font-bold flex items-center gap-2 cursor-pointer">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                        <span>Analyze Resume</span>
+                                    </button>
+                                </div>
+
+                                <!-- Resume Insights Card with Editable Detected Skills -->
+                                <div id="resumeInsightsCard" class="hidden p-5 bg-[var(--sp-surface)] border border-[var(--sp-border-hover)] rounded-xl space-y-4 shadow-sm">
+                                    <div class="flex items-center justify-between border-b border-[var(--sp-border)] pb-3">
+                                        <span class="text-xs font-bold text-[var(--sp-primary)] uppercase tracking-wider flex items-center gap-2">
+                                            <i class="fa-solid fa-bullseye"></i> Top Career Match Identified
+                                        </span>
+                                        <span id="aiMatchScoreBadge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-[var(--sp-primary-light)] text-[var(--sp-primary)]">--% Match</span>
+                                    </div>
+
+                                    <div>
+                                        <h4 id="aiSuggestedRoleTitle" class="text-lg font-extrabold text-[var(--sp-text-primary)]">--</h4>
+                                        <p id="aiMatchExplanation" class="text-xs text-[var(--sp-text-secondary)] mt-1 leading-relaxed"></p>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[var(--sp-border)]">
+                                        <div class="space-y-2">
+                                            <span class="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+                                                <i class="fa-solid fa-circle-check text-[10px]"></i> Detected Skills (Click × to edit):
+                                            </span>
+                                            <div id="aiExtractedSkillsBadges" class="flex flex-wrap gap-1.5"></div>
+                                            <div class="flex gap-1.5 pt-1">
+                                                <input type="text" id="addDetectedSkillInput" placeholder="Add a skill..." onkeydown="if(event.key==='Enter'){event.preventDefault();addExtractedResumeSkill();}"
+                                                    class="sp-input px-2.5 py-1.5 text-xs flex-1">
+                                                <button type="button" onclick="addExtractedResumeSkill()" class="px-3 py-1.5 rounded-lg bg-[var(--sp-primary-light)] text-[var(--sp-primary)] text-xs font-bold cursor-pointer hover:bg-[var(--sp-primary)] hover:text-white transition">
+                                                    + Add
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <span class="text-[11px] text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1 mb-1.5">
+                                                <i class="fa-solid fa-triangle-exclamation text-[10px]"></i> Critical Gaps for This Role:
+                                            </span>
+                                            <div id="aiMissingSkillsBadges" class="flex flex-wrap gap-1.5"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="pt-1">
+                                        <span class="text-[11px] text-[var(--sp-text-muted)] font-semibold block mb-2">Alternative Career Options (Click to switch target):</span>
+                                        <div id="aiAltRolesContainer" class="flex flex-wrap gap-2"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Study Plan Generator Form -->
+                            <form id="studyPlanForm" onsubmit="handleFormSubmit(event)" class="space-y-5">
+                                <!-- Row 1: Target Role + Plan Duration -->
+                                <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                                    <div class="md:col-span-8">
+                                        <label for="targetRole" class="block text-xs sm:text-sm font-bold text-[var(--sp-text-primary)] mb-1.5">
+                                            1. Target Job Role <span class="text-rose-500">*</span>
+                                        </label>
+                                        <div class="relative">
+                                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--sp-text-muted)]">
+                                                <i class="fa-regular fa-user text-sm"></i>
+                                            </div>
+                                            <input type="text" id="targetRole" list="roleSuggestions" required
+                                                placeholder="e.g. AI Engineer, Data Scientist, Full Stack Developer, Chemical Engineer"
+                                                class="sp-input w-full pl-10 pr-4 py-3 text-sm font-medium">
+                                            <datalist id="roleSuggestions">
+                                                <option value="Chemical Engineer"></option>
+                                                <option value="Aerospace Engineer"></option>
+                                                <option value="AI Engineer"></option>
+                                                <option value="Prompt Engineer"></option>
+                                                <option value="MLOps Engineer"></option>
+                                                <option value="Cloud Security Analyst"></option>
+                                                <option value="Data Engineer"></option>
+                                                <option value="Data Analyst"></option>
+                                                <option value="Data Scientist"></option>
+                                                <option value="Frontend Developer"></option>
+                                                <option value="DevOps & Cloud Engineer"></option>
+                                                <option value="Full Stack Developer"></option>
+                                                <option value="Site Reliability Engineer (SRE)"></option>
+                                                <option value="Cybersecurity Engineer"></option>
+                                                <option value="Backend Developer"></option>
+                                                <option value="UI/UX Designer"></option>
+                                            </datalist>
+                                        </div>
+                                    </div>
+
+                                    <div class="md:col-span-4">
+                                        <label for="planDuration" class="block text-xs sm:text-sm font-bold text-[var(--sp-text-primary)] mb-1.5">
+                                            Plan Duration
+                                        </label>
+                                        <div class="relative">
+                                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--sp-text-muted)]">
+                                                <i class="fa-regular fa-calendar text-sm"></i>
+                                            </div>
+                                            <select id="planDuration" class="custom-select w-full pl-10 py-3 text-sm font-semibold cursor-pointer">
+                                                <option value="4">4 Weeks (Accelerated)</option>
+                                                <option value="5">5 Weeks (Standard)</option>
+                                                <option value="6" selected>6 Weeks (Comprehensive)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Role Presets Pills -->
+                                <div id="rolePresetsContainer" class="flex flex-wrap gap-2 items-center">
+                                    <!-- Populated dynamically from ROLE_PRESETS -->
+                                </div>
+
+                                <!-- Row 2: Current Skills + Skills To Learn -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="existingSkills" class="block text-xs font-bold text-[var(--sp-text-primary)] mb-1.5">
+                                            2. Current Skills (comma separated or press Enter)
+                                        </label>
+                                        <div class="relative">
+                                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--sp-text-muted)]">
+                                                <i class="fa-solid fa-code text-xs"></i>
+                                            </div>
+                                            <input type="text" id="existingSkills" placeholder="e.g. Python, SQL, Machine Learning"
+                                                class="sp-input w-full pl-10 pr-4 py-3 text-xs sm:text-sm font-medium">
+                                        </div>
+                                        <div id="existingSkillsChips" class="flex flex-wrap gap-1.5 mt-2"></div>
+                                    </div>
+                                    <div>
+                                        <label for="missingSkills" class="block text-xs font-bold text-[var(--sp-text-primary)] mb-1.5">
+                                            3. Skills to Learn (optional, comma separated)
+                                        </label>
+                                        <div class="relative">
+                                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--sp-text-muted)]">
+                                                <i class="fa-solid fa-layer-group text-xs"></i>
+                                            </div>
+                                            <input type="text" id="missingSkills" placeholder="e.g. Distributed Systems, Kubernetes"
+                                                class="sp-input w-full pl-10 pr-4 py-3 text-xs sm:text-sm font-medium">
+                                        </div>
+                                        <div id="missingSkillsChips" class="flex flex-wrap gap-1.5 mt-2"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Submit Row -->
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                                    <button type="button" onclick="toggleHowToUseModal(true)" class="text-xs font-semibold text-[var(--sp-text-muted)] hover:text-[var(--sp-primary)] flex items-center gap-1.5 cursor-pointer self-start sm:self-center">
+                                        <i class="fa-regular fa-circle-question"></i>
+                                        <span>New here? See how SkillPath works</span>
+                                    </button>
+
+                                    <button type="submit" class="btn-shimmer touch-target w-full sm:w-auto px-7 py-3.5 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+                                        <span>Generate Study Roadmap</span>
+                                        <i class="fa-solid fa-wand-magic-sparkles text-amber-200"></i>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Dynamic Tab Views (Roadmaps, Skill Library, Projects, Resources, Progress, My Notes) -->
+                        <div id="plannerDynamicPanel" class="hidden"></div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             LOADING PROGRESS + SKELETON ROADMAP PLACEHOLDER
+             ================================================================== -->
+        <section id="loadingContainer" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+            <div class="sp-card p-6 sm:p-8 space-y-6">
+                <div class="flex flex-col sm:flex-row items-center gap-4 border-b border-[var(--sp-border)] pb-5">
+                    <div class="w-12 h-12 rounded-2xl bg-[var(--sp-primary-light)] text-[var(--sp-primary)] flex items-center justify-center text-xl flex-shrink-0">
+                        <i class="fa-solid fa-compass animate-spin"></i>
+                    </div>
+                    <div class="text-center sm:text-left">
+                        <h3 class="text-lg font-bold text-[var(--sp-text-primary)]">Crafting Your Personalized Study Roadmap</h3>
+                        <p id="loadingStatusText" class="text-xs sm:text-sm text-[var(--sp-text-secondary)]">Analyzing your goals and assembling curated weekly milestones...</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Progressive Multi-Step Status List -->
+                    <div id="loadingSteps" class="lg:col-span-5 space-y-2.5"></div>
+
+                    <!-- Lightweight Skeleton Preview Matching Final Structure -->
+                    <div class="lg:col-span-7 space-y-3" aria-hidden="true">
+                        <div class="skeleton h-20 w-full"></div>
+                        <div class="skeleton h-16 w-full"></div>
+                        <div class="skeleton h-16 w-full opacity-75"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Explicit Roadmap Generation Error & Retry Panel -->
+        <section id="planErrorContainer" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+            <div class="sp-card p-6 border-rose-200 dark:border-rose-500/30 bg-rose-50/70 dark:bg-rose-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <h3 class="text-sm font-bold text-rose-700 dark:text-rose-300 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        Could not generate your AI study roadmap
+                    </h3>
+                    <p id="planErrorMessage" class="text-xs text-rose-600 dark:text-rose-200/90">
+                        The AI service was temporarily unavailable or rate-limited. Click Retry to generate your personalized roadmap cleanly.
+                    </p>
+                </div>
+                <button id="planRetryBtn" type="button" onclick="retryLastRoadmapGeneration()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-2 flex-shrink-0 cursor-pointer shadow-sm">
+                    <i class="fa-solid fa-rotate-right"></i> Retry Roadmap Generation
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             ACTIVE GENERATED STUDY ROADMAP OUTPUT (PRESERVED CORE WORKSPACE)
+             ================================================================== -->
+        <section id="planOutputContainer" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 space-y-6 scroll-mt-24">
+            <!-- Summary Banner & Overall Quiz-Verified Progress -->
+            <div class="sp-card p-6 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--sp-border)] pb-4">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap mb-1">
+                            <span class="text-xs font-bold text-[var(--sp-primary)] uppercase tracking-wider">Active Career Roadmap</span>
+                            <span id="planTrackBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 hidden">Personalized Gap Roadmap</span>
+                        </div>
+                        <h2 id="planRoleTitle" class="font-display text-2xl sm:text-3xl font-extrabold text-[var(--sp-text-primary)] mt-0.5">Target Role</h2>
+                        <p id="planSummaryText" class="text-xs sm:text-sm text-[var(--sp-text-secondary)] mt-1 max-w-2xl leading-relaxed"></p>
+                    </div>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <button type="button" onclick="saveCurrentPlanToLocal()" class="sp-btn-secondary px-4 py-2.5 text-xs font-bold flex items-center gap-2 cursor-pointer">
+                            <i class="fa-regular fa-bookmark text-[var(--sp-primary)]"></i> Save Plan
+                        </button>
+                        <button id="exportPlanBtn" type="button" onclick="exportPlanMarkdown()" class="hidden sp-btn-secondary px-4 py-2.5 text-xs font-bold items-center gap-2 cursor-pointer" title="Export Roadmap as Markdown">
+                            <i class="fa-solid fa-download text-emerald-500"></i> Export
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center text-xs mb-2 font-semibold">
+                        <span class="text-[var(--sp-text-primary)] flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-check text-emerald-500"></i> Quiz-Verified Overall Progress
+                        </span>
+                        <span id="progressPercentageText" class="text-[var(--sp-primary)] font-extrabold text-sm">0%</span>
+                    </div>
+                    <div class="w-full bg-[var(--sp-surface-muted)] rounded-full h-3.5 p-0.5 border border-[var(--sp-border)]">
+                        <div id="progressBarFill" class="bg-gradient-to-r from-violet-600 via-purple-500 to-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <p id="completedWeeksCount" class="text-[11px] text-[var(--sp-text-muted)] mt-1.5 text-right font-medium">0 of 0 Quizzes Passed</p>
+                </div>
+            </div>
+
+            <!-- 2-Column Roadmap Layout: Week Cards + Persistent Skill Gap Matrix -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-[var(--sp-surface)] p-4 rounded-2xl border border-[var(--sp-border)] shadow-sm">
+                        <span class="text-xs text-[var(--sp-text-secondary)] font-medium">
+                            <i class="fa-solid fa-shield-halved text-[var(--sp-primary)] mr-1.5"></i>
+                            Step 1: Complete Resource → Step 2: Submit Mini-Project → Step 3: Pass Quiz (≥ 8/10)
+                        </span>
+                        <div class="flex items-center space-x-2 text-xs self-end sm:self-auto">
+                            <button type="button" onclick="toggleExpandAll(true)" class="sp-btn-secondary px-3 py-1.5 text-xs font-semibold flex items-center gap-1 cursor-pointer">
+                                <i class="fa-solid fa-angles-down text-[10px] text-[var(--sp-primary)]"></i> Expand All
+                            </button>
+                            <button type="button" onclick="toggleExpandAll(false)" class="sp-btn-secondary px-3 py-1.5 text-xs font-semibold flex items-center gap-1 cursor-pointer">
+                                <i class="fa-solid fa-angles-up text-[10px] text-[var(--sp-text-muted)]"></i> Collapse All
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="weekCardsContainer" class="space-y-4"></div>
+                </div>
+
+                <div class="lg:col-span-1">
+                    <div id="sideGapAnalysisPanel" class="sp-card p-5 sticky top-24 space-y-5"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             4. POPULAR LEARNING PATHS (HORIZONTAL CARDS)
+             ================================================================== -->
+        <section id="learningPathsSection" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 scroll-mt-20 scroll-reveal">
+            <div class="flex items-center justify-between gap-4 mb-5">
+                <div>
+                    <h2 class="font-display text-2xl font-extrabold text-[var(--sp-text-primary)]">
+                        Explore Popular Learning Paths
+                    </h2>
+                    <p class="text-xs sm:text-sm text-[var(--sp-text-secondary)] mt-0.5">
+                        Pick a career track to jump straight into a structured weekly roadmap.
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="scrollLearningPaths(-1)" class="touch-target w-9 h-9 rounded-full bg-[var(--sp-surface)] hover:bg-[var(--sp-surface-hover)] border border-[var(--sp-border)] text-[var(--sp-text-primary)] flex items-center justify-center shadow-sm transition cursor-pointer" aria-label="Scroll learning paths left">
+                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    </button>
+                    <button type="button" onclick="scrollLearningPaths(1)" class="touch-target w-9 h-9 rounded-full bg-[var(--sp-surface)] hover:bg-[var(--sp-surface-hover)] border border-[var(--sp-border)] text-[var(--sp-text-primary)] flex items-center justify-center shadow-sm transition cursor-pointer" aria-label="Scroll learning paths right">
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="learningPathsScroll" class="learning-paths-scroll">
+                <!-- Populated dynamically from LEARNING_PATHS -->
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             5. SKILL EXPLORATION
+             ================================================================== -->
+        <section id="skillExplorationSection" class="bg-pattern-dots py-14 my-4 border-y border-[var(--sp-border)] scroll-mt-20 scroll-reveal">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-[var(--sp-primary)]">Skill Exploration</span>
+                        <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-[var(--sp-text-primary)] mt-1">
+                            Explore Skills by Domain
+                        </h2>
+                        <p class="text-xs sm:text-sm text-[var(--sp-text-secondary)] mt-1 max-w-2xl">
+                            Unsure where to start? Select individual skills across software, AI, cloud, or engineering to add directly to your study plan.
+                        </p>
+                    </div>
+                </div>
+
+                <div id="skillExplorationGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <!-- Populated dynamically by SkillExploration.js -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             6. PROJECT-BASED LEARNING ("LEARN BY BUILDING")
+             ================================================================== -->
+        <section id="projectsSection" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 scroll-mt-20 scroll-reveal">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-[var(--sp-primary)]">Project-Based Learning</span>
+                    <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-[var(--sp-text-primary)] mt-1">
+                        Learn by Building
+                    </h2>
+                    <p class="text-xs sm:text-sm text-[var(--sp-text-secondary)] mt-1 max-w-2xl">
+                        Apply every concept with practical, portfolio-ready builds instead of passive video watching.
+                    </p>
+                </div>
+            </div>
+
+            <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Populated dynamically by SkillExploration.js -->
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             7. LEARNING PROGRESS & ACHIEVEMENTS
+             ================================================================== -->
+        <section id="achievementsSection" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 scroll-mt-20 scroll-reveal">
+            <div class="sp-card p-6 sm:p-8 bg-gradient-to-br from-[var(--sp-surface)] via-[var(--sp-surface)] to-[var(--sp-primary-soft)]">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <div class="lg:col-span-5 space-y-3">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold">
+                            <i class="fa-solid fa-fire text-amber-500"></i> Stay Consistent
+                        </span>
+                        <h2 class="font-display text-2xl font-extrabold text-[var(--sp-text-primary)]">
+                            Track Every Milestone From Day One
+                        </h2>
+                        <p class="text-xs sm:text-sm text-[var(--sp-text-secondary)] leading-relaxed">
+                            Your streak, weekly study sessions, completed mini-projects, and quiz-verified modules update automatically as you learn.
+                        </p>
+                        <div class="pt-1 space-y-2">
+                            <div class="flex items-center justify-between text-xs font-semibold">
+                                <span class="text-[var(--sp-text-primary)]">This Week's Goal</span>
+                                <span id="weeklyGoalProgressText" class="text-[var(--sp-primary)]">0 / 5 learning sessions completed</span>
+                            </div>
+                            <div class="w-full h-2.5 rounded-full bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] overflow-hidden">
+                                <div id="weeklyGoalBar" class="h-full rounded-full bg-gradient-to-r from-violet-600 to-purple-500 transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                        <div class="p-4 rounded-2xl bg-[var(--sp-surface)] border border-[var(--sp-border)] text-center space-y-1 shadow-sm">
+                            <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-500 mx-auto flex items-center justify-center text-base">
+                                <i class="fa-solid fa-bolt"></i>
+                            </div>
+                            <div id="achievementStreakCount" class="text-lg font-extrabold text-[var(--sp-text-primary)]">0 Days</div>
+                            <div class="text-[11px] font-medium text-[var(--sp-text-muted)]">Learning Streak</div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-[var(--sp-surface)] border border-[var(--sp-border)] text-center space-y-1 shadow-sm">
+                            <div class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300 mx-auto flex items-center justify-center text-base">
+                                <i class="fa-solid fa-laptop-code"></i>
+                            </div>
+                            <div id="achievementProjectsCount" class="text-lg font-extrabold text-[var(--sp-text-primary)]">0</div>
+                            <div class="text-[11px] font-medium text-[var(--sp-text-muted)]">Projects Verified</div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-[var(--sp-surface)] border border-[var(--sp-border)] text-center space-y-1 shadow-sm">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 mx-auto flex items-center justify-center text-base">
+                                <i class="fa-solid fa-award"></i>
+                            </div>
+                            <div id="achievementSkillsCount" class="text-lg font-extrabold text-[var(--sp-text-primary)]">0</div>
+                            <div class="text-[11px] font-medium text-[var(--sp-text-muted)]">Weeks Mastered</div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-[var(--sp-surface)] border border-[var(--sp-border)] text-center space-y-1 shadow-sm">
+                            <div class="w-10 h-10 rounded-xl bg-[var(--sp-primary-light)] text-[var(--sp-primary)] mx-auto flex items-center justify-center text-base">
+                                <i class="fa-regular fa-bookmark"></i>
+                            </div>
+                            <div id="achievementPlansCount" class="text-lg font-extrabold text-[var(--sp-text-primary)]">0</div>
+                            <div class="text-[11px] font-medium text-[var(--sp-text-muted)]">Saved Plans</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             8. CURATED LEARNING RESOURCES
+             ================================================================== -->
+        <section id="resourcesSection" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 scroll-mt-20 scroll-reveal">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-[var(--sp-primary)]">Curated Library</span>
+                    <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-[var(--sp-text-primary)] mt-1">
+                        Organized Learning Resources
+                    </h2>
+                    <p class="text-xs sm:text-sm text-[var(--sp-text-secondary)] mt-1">
+                        Filter across videos, articles, official docs, hands-on practice, projects, and courses.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap gap-2" role="tablist" aria-label="Resource categories">
+                    <button type="button" data-category="All" onclick="filterResourcesByCategory('All')" class="resource-filter-tab px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--sp-primary)] text-white shadow-sm transition cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-layer-group"></i> All
+                    </button>
+                    <button type="button" data-category="Videos" onclick="filterResourcesByCategory('Videos')" class="resource-filter-tab px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--sp-surface)] text-[var(--sp-text-secondary)] hover:bg-[var(--sp-surface-hover)] border border-[var(--sp-border)] transition cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-play"></i> Videos
+                    </button>
+                    <button type="button" data-category="Articles" onclick="filterResourcesByCategory('Articles')" class="resource-filter-tab px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--sp-surface)] text-[var(--sp-text-secondary)] hover:bg-[var(--sp-surface-hover)] border border-[var(--sp-border)] transition cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-newspaper"></i> Articles
+                    </button>
+                    <button type="button" data-category="Documentation" onclick="filterResourcesByCategory('Documentation')" class="resource-filter-tab px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--sp-surface)] text-[var(--sp-text-secondary)] hover:bg-[var(--sp-surface-hover)] border border-[var(--sp-border)] transition cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-book"></i> Docs
+                    </button>
+                    <button type="button" data-category="Practice" onclick="filterResourcesByCategory('Practice')" class="resource-filter-tab px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--sp-surface)] text-[var(--sp-text-secondary)] hover:bg-[var(--sp-surface-hover)] border border-[var(--sp-border)] transition cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-terminal"></i> Practice
+                    </button>
+                    <button type="button" data-category="Projects" onclick="filterResourcesByCategory('Projects')" class="resource-filter-tab px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--sp-surface)] text-[var(--sp-text-secondary)] hover:bg-[var(--sp-surface-hover)] border border-[var(--sp-border)] transition cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-hammer"></i> Projects
+                    </button>
+                    <button type="button" data-category="Courses" onclick="filterResourcesByCategory('Courses')" class="resource-filter-tab px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--sp-surface)] text-[var(--sp-text-secondary)] hover:bg-[var(--sp-surface-hover)] border border-[var(--sp-border)] transition cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-graduation-cap"></i> Courses
+                    </button>
+                </div>
+            </div>
+
+            <div id="resourcesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Populated dynamically by SkillExploration.js -->
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             9. COMMUNITY & MOTIVATIONAL SECTION
+             ================================================================== -->
+        <section id="communitySection" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 scroll-mt-20 scroll-reveal">
+            <div class="sp-card p-8 sm:p-10 text-center space-y-5 bg-gradient-to-r from-violet-50 via-white to-purple-50 dark:from-[#1d1730] dark:via-[#181426] dark:to-[#1e1833]">
+                <span class="hero-badge mx-auto">
+                    <i class="fa-solid fa-seedling text-emerald-500"></i>
+                    <span>Learn → Practice → Build → Track → Become Job Ready</span>
+                </span>
+                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-[var(--sp-text-primary)] max-w-2xl mx-auto">
+                    Ready to Turn Your Career Goal Into a Clear Weekly Plan?
+                </h2>
+                <p class="text-sm text-[var(--sp-text-secondary)] max-w-xl mx-auto leading-relaxed">
+                    Start with one focused week, verify what you build, and grow steadily alongside thousands of motivated learners.
+                </p>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+                    <button type="button" onclick="scrollToPlanner()" class="btn-shimmer touch-target w-full sm:w-auto px-7 py-3.5 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+                        <span>Start Your Personalized Plan</span>
+                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                    <button type="button" onclick="toggleHowToUseModal(true)" class="sp-btn-secondary touch-target w-full sm:w-auto px-6 py-3.5 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-regular fa-compass text-[var(--sp-primary)]"></i>
+                        <span>View 3-Step Method</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ======================================================================
+         MODALS & TOASTS
+         ====================================================================== -->
+    <!-- Saved Plans Modal -->
+    <div id="savedPlansModal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="if(event.target === this) toggleSavedPlansModal(false)">
+        <div class="sp-card rounded-2xl max-w-xl w-full p-6 space-y-4 max-h-[82vh] flex flex-col shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center border-b border-[var(--sp-border)] pb-3">
+                <h3 class="text-lg font-bold text-[var(--sp-text-primary)] flex items-center gap-2">
+                    <i class="fa-regular fa-bookmark text-[var(--sp-primary)]"></i> Saved Study Plans
+                </h3>
+                <button type="button" onclick="toggleSavedPlansModal(false)" class="p-1.5 rounded-lg text-[var(--sp-text-muted)] hover:text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)] transition cursor-pointer" aria-label="Close modal">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div id="savedPlansList" class="flex-1 overflow-y-auto space-y-3 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- How to Use Platform Modal -->
+    <div id="howToUseModal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="if(event.target === this) toggleHowToUseModal(false)">
+        <div class="sp-card rounded-2xl max-w-2xl w-full p-6 sm:p-7 space-y-4 max-h-[85vh] flex flex-col shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center border-b border-[var(--sp-border)] pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-[var(--sp-primary-light)] text-[var(--sp-primary)] flex items-center justify-center text-sm font-bold">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-[var(--sp-text-primary)] leading-tight">How SkillPath Works</h3>
+                        <p class="text-[11px] text-[var(--sp-text-muted)]">3 simple steps to your personalized, gap-bridging roadmap</p>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleHowToUseModal(false)" class="p-1.5 rounded-lg text-[var(--sp-text-muted)] hover:text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)] transition cursor-pointer" aria-label="Close modal">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 overflow-y-auto pr-1 text-xs">
+                <div class="p-4 rounded-xl bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-md bg-[var(--sp-primary-light)] text-[var(--sp-primary)] font-extrabold text-[11px] flex items-center justify-center">1</span>
+                        <h4 class="text-xs font-bold text-[var(--sp-text-primary)] uppercase tracking-wider">Choose Input Method</h4>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pl-7">
+                        <div class="p-3 rounded-lg bg-[var(--sp-surface)] border border-[var(--sp-border)]">
+                            <span class="font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5 mb-1 text-[11px]">
+                                <i class="fa-solid fa-file-pdf"></i> Resume Upload
+                            </span>
+                            <span class="text-[var(--sp-text-secondary)] leading-relaxed">Upload a PDF or TXT resume. SkillPath detects verified skills and lets you edit them before generating.</span>
+                        </div>
+                        <div class="p-3 rounded-lg bg-[var(--sp-surface)] border border-[var(--sp-border)]">
+                            <span class="font-bold text-[var(--sp-primary)] flex items-center gap-1.5 mb-1 text-[11px]">
+                                <i class="fa-solid fa-pen-to-square"></i> Manual Input &amp; Presets
+                            </span>
+                            <span class="text-[var(--sp-text-secondary)] leading-relaxed">Pick any popular career path, role preset, or type your custom goal and current skills.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-md bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-300 font-extrabold text-[11px] flex items-center justify-center">2</span>
+                        <h4 class="text-xs font-bold text-[var(--sp-text-primary)] uppercase tracking-wider">Zero-Redundancy Gap Analysis</h4>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pl-7">
+                        <div class="p-3 rounded-lg bg-[var(--sp-surface)] border border-[var(--sp-border)]">
+                            <span class="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 mb-1 text-[11px]">
+                                <i class="fa-solid fa-circle-check"></i> Skip Known Topics
+                            </span>
+                            <span class="text-[var(--sp-text-secondary)] leading-relaxed">Skills you already know are excluded from beginner modules so you focus only on real gaps.</span>
+                        </div>
+                        <div class="p-3 rounded-lg bg-[var(--sp-surface)] border border-[var(--sp-border)]">
+                            <span class="font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5 mb-1 text-[11px]">
+                                <i class="fa-solid fa-circle-plus"></i> 1-Click Skill Insertion
+                            </span>
+                            <span class="text-[var(--sp-text-secondary)] leading-relaxed">Insert any unmapped skill gap directly into your weekly study plan from the side matrix.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-md bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 font-extrabold text-[11px] flex items-center justify-center">3</span>
+                        <h4 class="text-xs font-bold text-[var(--sp-text-primary)] uppercase tracking-wider">Learn, Build &amp; Unlock Milestones</h4>
+                    </div>
+                    <div class="space-y-1.5 pl-7">
+                        <div class="flex items-center gap-2 p-2.5 rounded-lg bg-[var(--sp-surface)] border border-[var(--sp-border)]">
+                            <span class="px-2 py-0.5 rounded bg-[var(--sp-primary-light)] text-[var(--sp-primary)] font-bold text-[10px]">Step 1</span>
+                            <span class="text-[var(--sp-text-secondary)]"><strong class="text-[var(--sp-text-primary)]">Study:</strong> Complete your chosen resource (free or paid track).</span>
+                        </div>
+                        <div class="flex items-center gap-2 p-2.5 rounded-lg bg-[var(--sp-surface)] border border-[var(--sp-border)]">
+                            <span class="px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 font-bold text-[10px]">Step 2</span>
+                            <span class="text-[var(--sp-text-secondary)]"><strong class="text-[var(--sp-text-primary)]">Build:</strong> Submit proof of your real-world mini-project.</span>
+                        </div>
+                        <div class="flex items-center gap-2 p-2.5 rounded-lg bg-[var(--sp-surface)] border border-[var(--sp-border)]">
+                            <span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold text-[10px]">Step 3</span>
+                            <span class="text-[var(--sp-text-secondary)]"><strong class="text-[var(--sp-text-primary)]">Evaluate:</strong> Pass the 10-question checkpoint quiz (≥ 80%) to unlock the next week.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-[var(--sp-border)] flex justify-end">
+                <button type="button" onclick="toggleHowToUseModal(false)" class="sp-btn-primary px-5 py-2.5 text-xs font-bold cursor-pointer">
+                    Got it, Let's Start!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Stack -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Help / Report Review Issue Modal -->
+    <div id="reportIssueModal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="if(event.target === this) toggleReportIssueModal(false)">
+        <div class="sp-card rounded-2xl max-w-lg w-full p-6 space-y-4 max-h-[88vh] flex flex-col shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center border-b border-[var(--sp-border)] pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center text-sm font-bold">
+                        <i class="fa-regular fa-flag"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-[var(--sp-text-primary)] leading-tight">Report Review Issue</h3>
+                        <p class="text-[11px] text-[var(--sp-text-muted)]">Let us know if the automated audit missed part of your implementation</p>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleReportIssueModal(false)" class="p-1.5 rounded-lg text-[var(--sp-text-muted)] hover:text-[var(--sp-text-primary)] hover:bg-[var(--sp-surface-hover)] transition cursor-pointer" aria-label="Close modal">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form onsubmit="submitReviewIssueReport(event)" class="space-y-3.5 overflow-y-auto pr-1 text-xs">
+                <div class="p-3.5 rounded-xl bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] space-y-2">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--sp-text-muted)] block">Project</span>
+                        <p id="reportProjectName" class="text-xs font-bold text-[var(--sp-text-primary)]">--</p>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--sp-text-muted)] block">Repository</span>
+                        <a id="reportRepoUrl" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-[var(--sp-primary)] hover:underline break-all">--</a>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--sp-text-muted)] block">Latest Audit</span>
+                        <p id="reportLatestAudit" class="text-xs text-[var(--sp-text-secondary)] leading-relaxed">--</p>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="reportIssueTextarea" class="block text-xs font-bold text-[var(--sp-text-primary)] mb-1.5">Issue</label>
+                    <textarea id="reportIssueTextarea" rows="4" required minlength="10" maxlength="2000"
+                        placeholder="Explain why you believe your project meets the requirements..."
+                        class="sp-input w-full p-3 text-xs leading-relaxed"></textarea>
+                    <p id="reportIssueError" class="hidden text-[11px] font-semibold text-rose-600 dark:text-rose-400 mt-1"></p>
+                </div>
+
+                <div id="reportPreviousTickets" class="space-y-1.5"></div>
+
+                <div class="pt-2 border-t border-[var(--sp-border)] flex items-center justify-end gap-2">
+                    <button type="button" onclick="toggleReportIssueModal(false)" class="sp-btn-secondary px-4 py-2 text-xs font-semibold cursor-pointer">Cancel</button>
+                    <button type="submit" id="submitReportBtn" class="sp-btn-primary px-5 py-2 text-xs font-bold cursor-pointer">Submit Report</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         10. FOOTER
+         ====================================================================== -->
+    <footer class="border-t border-[var(--sp-border)] bg-[var(--sp-surface)] text-[var(--sp-text-secondary)] py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                <div class="space-y-3">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-violet-600 to-purple-500 flex items-center justify-center text-white text-sm">
+                            <i class="fa-solid fa-graduation-cap"></i>
+                        </div>
+                        <span class="font-display text-lg font-extrabold text-[var(--sp-text-primary)]">SkillPath</span>
+                    </div>
+                    <p class="text-xs text-[var(--sp-text-muted)] leading-relaxed">
+                        Your personal learning companion for turning career goals into structured weekly study plans, hands-on builds, and verified skill mastery.
+                    </p>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-[var(--sp-text-primary)] mb-3">Platform</h4>
+                    <ul class="space-y-2 text-xs">
+                        <li><a href="#studyPlannerSection" onclick="scrollToPlanner(); return false;" class="hover:text-[var(--sp-primary)] transition">Study Planner</a></li>
+                        <li><a href="#learningPathsSection" onclick="scrollToSection('learningPathsSection'); return false;" class="hover:text-[var(--sp-primary)] transition">Learning Paths</a></li>
+                        <li><a href="#skillExplorationSection" onclick="scrollToSection('skillExplorationSection'); return false;" class="hover:text-[var(--sp-primary)] transition">Skill Library</a></li>
+                        <li><a href="#projectsSection" onclick="scrollToSection('projectsSection'); return false;" class="hover:text-[var(--sp-primary)] transition">Projects</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-[var(--sp-text-primary)] mb-3">Resources</h4>
+                    <ul class="space-y-2 text-xs">
+                        <li><a href="#resourcesSection" onclick="scrollToSection('resourcesSection'); return false;" class="hover:text-[var(--sp-primary)] transition">Curated Library</a></li>
+                        <li><button type="button" onclick="toggleSavedPlansModal(true)" class="hover:text-[var(--sp-primary)] transition cursor-pointer">Saved Plans</button></li>
+                        <li><button type="button" onclick="toggleHowToUseModal(true)" class="hover:text-[var(--sp-primary)] transition cursor-pointer">How to Use</button></li>
+                        <li><a href="#achievementsSection" onclick="scrollToSection('achievementsSection'); return false;" class="hover:text-[var(--sp-primary)] transition">Progress Tracker</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-[var(--sp-text-primary)] mb-3">Technology</h4>
+                    <p class="text-xs text-[var(--sp-text-muted)] leading-relaxed mb-2">
+                        Adaptive roadmap &amp; resume analysis powered by <span class="font-semibold text-[var(--sp-primary)]">Gemini 3 Flash</span> with client-side PDF parsing.
+                    </p>
+                    <button type="button" onclick="toggleTheme()" class="text-xs font-semibold text-[var(--sp-primary)] hover:underline cursor-pointer">
+                        Switch Light / Dark Theme
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-8 pt-6 border-t border-[var(--sp-border)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--sp-text-muted)]">
+                <span>SkillPath — Personal Learning &amp; Career Study Planner</span>
+                <span>Learn • Practice • Build • Track</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modular Application Scripts (ordered for both HTTP and file:// compatibility) -->
+    <script src="config.js?v=3.2"></script>
+    <script src="js/data/catalog.js?v=3.2"></script>
+    <script src="js/utils/storage.js?v=3.2"></script>
+    <script src="js/utils/skillUtils.js?v=3.2"></script>
+    <script src="js/utils/helpers.js?v=3.2"></script>
+    <script src="js/services/apiService.js?v=3.2"></script>
+    <script src="js/services/resourceService.js?v=3.2"></script>
+    <script src="js/services/resumeService.js?v=3.2"></script>
+    <script src="js/services/roadmapService.js?v=3.2"></script>
+    <script src="js/components/Navbar.js?v=3.2"></script>
+    <script src="js/components/LearningPaths.js?v=3.2"></script>
+    <script src="js/components/SkillExploration.js?v=3.2"></script>
+    <script src="js/components/StudyPlanner.js?v=3.2"></script>
+    <script src="js/components/RoadmapView.js?v=3.2"></script>
+    <script src="js/components/Modals.js?v=3.2"></script>
+    <script src="script.js?v=3.2"></script>
+</body>
+</html>

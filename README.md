@@ -46,46 +46,66 @@ Persistent Side Panel: Displays covered vs. missing skills alongside the main ro
 
 "At a Glance" Progress Tracking: Real-time week status tags (Mastered, In Progress, or Locked).
 
-🛠️ Tech Stack
+## 🛠️ Tech Stack
 
-Frontend: HTML5, CSS3, JavaScript (ES6+)
+- **Frontend:** HTML5, Tailwind CSS (CDN), custom CSS (`frontend/style.css`), Modular Vanilla JS (`frontend/js/`, `frontend/script.js`), PDF.js, FontAwesome 6
+- **Backend:** Python, FastAPI (`backend/main.py`), SQLite (`backend/data/skillpath.db`), Uvicorn, HTTPX, Pydantic
+- **AI Engine:** Google Gemini API (`GEMINI_MODEL`, default `gemini-3-flash-preview`)
 
-Styling & Icons: Tailwind CSS (CDN), FontAwesome 6, Google Fonts (Inter)
+## 🚀 Quick Start & Installation
 
-Document Parsing: PDF.js (Mozilla)
+### 1. Backend Setup (`backend/`)
 
-AI Model Engine: Google Gemini API (gemini-3-flash-preview)
+Ensure Python 3.11+ is installed and your `GEMINI_API_KEY` (and optional `GITHUB_TOKEN`) is configured in `backend/.env`:
 
-State & Persistence: Vanilla JS, Web LocalStorage API
+```bash
+pip install -r backend/requirements.txt
+cd backend
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
 
-🚀 Quick Start & Installation
+### 2. Frontend Setup (`frontend/`)
 
-Because SkillPath AI is built as a single-file web application, running it locally requires no complex build tools, npm packages, or server setup.
+Serve the `frontend/` directory over HTTP (required for API requests and local backend integration):
 
-Option A: Local Execution
+```bash
+python -m http.server 3000 --directory frontend
+```
 
-Clone this repository:
+Or open the workspace in VS Code and launch **Live Server** (`.vscode/settings.json` sets `"liveServer.settings.root": "/skillpath_final/frontend"` so `http://127.0.0.1:5500/` opens `frontend/index.html`).
 
-git clone https://github.com/Aditiruhela/skillpath-ai.git
-cd skillpath-ai
+### 3. Run Tests
 
+```bash
+cd backend
+python -m unittest discover -s tests -v
+```
 
-Open index.html directly in any web browser (Google Chrome, Mozilla Firefox, Microsoft Edge, Safari) or use VS Code Live Server.
+## 📁 Project Structure
 
-Option B: Deploy to Netlify Drop (30 Seconds)
-
-Go to app.netlify.com/drop.
-
-Drag and drop the folder containing index.html.
-
-Your live application URL will be generated instantly.
-
-📁 Project Structure
-
-skillpath-ai/
-├── index.html        # Single-file application (HTML, Tailwind CSS, & Vanilla JS)
-├── README.md         # Project documentation
-└── LICENSE           # Open-source license
+```text
+skillpath_final/
+├── frontend/
+│   ├── index.html
+│   ├── style.css
+│   ├── script.js
+│   ├── js/
+│   │   ├── components/
+│   │   ├── data/
+│   │   ├── services/
+│   │   └── utils/
+│   └── assets/
+├── backend/
+│   ├── main.py
+│   ├── database.py
+│   ├── models/
+│   ├── routers/
+│   ├── services/
+│   ├── tests/
+│   └── requirements.txt
+├── .gitignore
+└── README.md
+```
 
 
 🎯 How It Works (Step-by-Step Flow)
