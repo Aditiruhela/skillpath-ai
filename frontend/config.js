@@ -9,6 +9,6 @@
  *   Set API_BASE_URL to your deployed HTTPS backend base URL with no trailing slash:
  *     API_BASE_URL: 'https://your-backend.onrender.com'
  */
-window.SKILLPATH_CONFIG = window.SKILLPATH_CONFIG || {
-    API_BASE_URL: ''
+window.SKILLPATH_CONFIG = {
+    API_BASE_URL: 'https://skillpath-backend-oyhv.onrender.com'
 };
