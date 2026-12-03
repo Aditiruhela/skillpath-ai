@@ -542,7 +542,7 @@ async def prepare_week_quiz(
                 prompt=prompt,
                 response_schema=_QUIZ_PREP_SCHEMA,
                 system_instruction=system_instruction,
-                timeout_seconds=22.0,
+                timeout_seconds=40.0,
             )
             for q in (raw.get("questions") or [])[:10]:
                 opts = q.get("options") if isinstance(q, dict) else None

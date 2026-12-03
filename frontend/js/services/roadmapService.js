@@ -4,10 +4,11 @@
  * GitHub audit API wrappers, and localStorage caching.
  */
 
-async function canonicalizeSkillsOnBackend(rawSkills, targetSkills = [], targetRole = '') {
+async function canonicalizeSkillsOnBackend(rawSkills, targetSkills = [], targetRole = '', requestOptions = {}) {
     try {
         return await apiRequest('/api/skills/canonicalize', {
             method: 'POST',
+            timeoutMs: requestOptions.timeoutMs ?? 22000,
             body: JSON.stringify({
                 rawSkills: Array.isArray(rawSkills) ? rawSkills : [],
                 targetSkills: Array.isArray(targetSkills) ? targetSkills : [],
@@ -24,7 +25,7 @@ async function canonicalizeSkillsOnBackend(rawSkills, targetSkills = [], targetR
     }
 }
 
-async function fetchStudyPlanFromGemini(targetRole, existingSkillsInput, missingSkillsInput, durationWeeks, canonicalAliasMap = null) {
+async function fetchStudyPlanFromGemini(targetRole, existingSkillsInput, missingSkillsInput, durationWeeks, canonicalAliasMap = null, requestOptions = {}) {
     const existingStructured = typeof parseSkillList === 'function'
         ? parseSkillList(existingSkillsInput || [], canonicalAliasMap)
         : [];
@@ -45,18 +46,17 @@ CRITICAL RULES:
    - Return skills strictly as separate structured objects { "id": "normalized-id", "name": "Human-Readable Name", "aliases": [] }.
    - ONE logical skill = ONE object. NEVER merge distinct skills into one string (never "html css" or combined names unless one true concept).
    - Assign matching canonical \`id\` values when a skill corresponds to an existing/missing skill above.
-3. PERSISTED PROJECT SPECIFICATION:
-   - Each week must define \`miniProject\` (summary string) AND structured \`projectSpec\` with concrete \`title\`, \`description\`, \`objectives\`, \`technicalRequirements\`, \`expectedFilePatterns\`, \`requiredFeatures\` (each with \`id\`, \`title\`, \`description\`, \`category\`, realistic code \`signals\`, \`critical\`), and \`acceptanceCriteria\`.
-   - Project audit checks evaluate the submitted repository directly against THIS persisted \`projectSpec\`.
+3. MINI-PROJECT SPECIFICATION:
+   - Each week must define a concrete, practical \`miniProject\` (2-3 sentences detailing what the learner will build, key technical requirements, and deliverable verification) tailored to that week's focus skills.
 4. OUTPUT EFFICIENCY:
-   - Do NOT include learning resources or checkpoint quizzes here; those load asynchronously in parallel after roadmap creation.`;
+   - Keep descriptions crisp and concise. Do NOT include learning resources or checkpoint quizzes here; those load lazily/progressively after roadmap creation.`;
 
     const userPrompt = `Target Career Role: "${targetRole}"
 Duration: ${durationWeeks} Weeks
 Already Known Skills: ${JSON.stringify(existingStructured.map(s => ({ id: s.id, name: s.name })))}
 Skill Gaps To Bridge: ${JSON.stringify(missingStructured.map(s => ({ id: s.id, name: s.name })))}
 
-Generate the ${durationWeeks}-week roadmap skeleton with structured skills and projectSpec acceptance criteria.`;
+Generate the ${durationWeeks}-week roadmap skeleton with structured skills and concrete weekly miniProjects.`;
 
     const skillObjectSchema = {
         type: 'OBJECT',
@@ -72,6 +72,8 @@ Generate the ${durationWeeks}-week roadmap skeleton with structured skills and p
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
         generationConfig: {
             responseMimeType: 'application/json',
+            thinkingConfig: { thinkingLevel: 'minimal' },
+            temperature: 0.2,
             responseSchema: {
                 type: 'OBJECT',
                 properties: {
@@ -92,34 +94,7 @@ Generate the ${durationWeeks}-week roadmap skeleton with structured skills and p
                                 description: { type: 'STRING' },
                                 learningObjectives: { type: 'ARRAY', items: { type: 'STRING' } },
                                 estimatedHours: { type: 'STRING' },
-                                miniProject: { type: 'STRING' },
-                                projectSpec: {
-                                    type: 'OBJECT',
-                                    properties: {
-                                        title: { type: 'STRING' },
-                                        description: { type: 'STRING' },
-                                        objectives: { type: 'ARRAY', items: { type: 'STRING' } },
-                                        technicalRequirements: { type: 'ARRAY', items: { type: 'STRING' } },
-                                        expectedFilePatterns: { type: 'ARRAY', items: { type: 'STRING' } },
-                                        acceptanceCriteria: { type: 'ARRAY', items: { type: 'STRING' } },
-                                        requiredFeatures: {
-                                            type: 'ARRAY',
-                                            items: {
-                                                type: 'OBJECT',
-                                                properties: {
-                                                    id: { type: 'STRING' },
-                                                    title: { type: 'STRING' },
-                                                    description: { type: 'STRING' },
-                                                    category: { type: 'STRING' },
-                                                    signals: { type: 'ARRAY', items: { type: 'STRING' } },
-                                                    critical: { type: 'BOOLEAN' }
-                                                },
-                                                required: ['id', 'title', 'description', 'signals', 'critical']
-                                            }
-                                        }
-                                    },
-                                    required: ['title', 'description', 'technicalRequirements', 'acceptanceCriteria', 'requiredFeatures']
-                                }
+                                miniProject: { type: 'STRING' }
                             },
                             required: ['weekNumber', 'focusSkills', 'title', 'description', 'learningObjectives', 'estimatedHours', 'miniProject']
                         }
@@ -130,7 +105,10 @@ Generate the ${durationWeeks}-week roadmap skeleton with structured skills and p
         }
     };
 
-    const parsed = await callGeminiApi(payload, systemPrompt);
+    const parsed = await callGeminiApi(payload, systemPrompt, {
+        timeoutMs: requestOptions.timeoutMs ?? (typeof CONFIG !== 'undefined' ? CONFIG.TIMEOUT_MS : 90000),
+        signal: requestOptions.signal
+    });
     const savedHideKnown = typeof getHideKnownPreference === 'function' ? getHideKnownPreference() : false;
 
     const finalExisting = typeof parseSkillList === 'function'
@@ -157,7 +135,7 @@ Generate the ${durationWeeks}-week roadmap skeleton with structured skills and p
         ...w,
         focusSkills: typeof parseSkillList === 'function' ? parseSkillList(w.focusSkills || [], canonicalAliasMap) : (w.focusSkills || []),
         resources: [],
-        resourceLoading: true,
+        resourceLoading: idx === 0,
         resourceError: null,
         quiz: { questions: [] },
         unlocked: idx === 0,
@@ -242,6 +220,7 @@ async function registerPlanOnBackend(plan) {
 
     const serverPlan = await apiRequest('/api/plans/register', {
         method: 'POST',
+        timeoutMs: 25000,
         body: JSON.stringify(payload)
     });
     return mergeAuthoritativeServerPlan(serverPlan, plan);
@@ -366,23 +345,16 @@ async function loadActivePlanFromStorage() {
             resumeActiveAuditPollers();
         }
         if (typeof streamResourcesForPlan === 'function') {
-            const hasEmptyResources = (currentPlan.weeks || []).some(
-                w => !Array.isArray(w.resources) || w.resources.length === 0
+            const hasEmptyUnlockedResources = (currentPlan.weeks || []).some(
+                w => w.unlocked && (!Array.isArray(w.resources) || w.resources.length === 0)
             );
-            if (hasEmptyResources) {
+            if (hasEmptyUnlockedResources) {
                 streamResourcesForPlan(currentPlan, {
+                    unlockedOnly: true,
                     onWeekUpdate: () => {
                         if (typeof renderWeekCards === 'function') renderWeekCards();
                     }
                 });
-            }
-        }
-        if (typeof prepareWeekQuizIfNeeded === 'function') {
-            const firstUnlockedNeedingQuiz = (currentPlan.weeks || []).find(
-                w => w.unlocked && (!Array.isArray(w.quiz?.questions) || w.quiz.questions.length === 0)
-            );
-            if (firstUnlockedNeedingQuiz) {
-                prepareWeekQuizIfNeeded(currentPlan.id, firstUnlockedNeedingQuiz.weekNumber);
             }
         }
     }

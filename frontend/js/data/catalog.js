@@ -410,9 +410,8 @@ const SIDEBAR_TABS = [
 ];
 
 const LOADING_STEPS = [
-    { text: 'Understanding your goal...', icon: 'fa-bullseye', delay: 0 },
-    { text: 'Analyzing your current skills...', icon: 'fa-magnifying-glass', delay: 1100 },
-    { text: 'Finding skill gaps...', icon: 'fa-puzzle-piece', delay: 2200 },
-    { text: 'Building your roadmap...', icon: 'fa-road', delay: 3400 },
-    { text: 'Selecting learning resources...', icon: 'fa-book-open', delay: 4700 }
+    { id: 'connect', text: 'Connecting to server...', icon: 'fa-plug-circle-bolt' },
+    { id: 'canonicalize', text: 'Analyzing your current skills...', icon: 'fa-magnifying-glass' },
+    { id: 'generate', text: 'Generating roadmap...', icon: 'fa-road' },
+    { id: 'register', text: 'Saving your study plan...', icon: 'fa-floppy-disk' }
 ];

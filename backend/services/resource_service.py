@@ -27,7 +27,7 @@ from services.skill_service import skill_display_names
 logger = logging.getLogger("skillpath.resources")
 
 MAX_CONCURRENT_RESOURCE_CALLS = 3
-RESOURCE_REQUEST_TIMEOUT_SECONDS = 18.0
+RESOURCE_REQUEST_TIMEOUT_SECONDS = 30.0
 RESOURCE_CACHE_TTL_SECONDS = 24 * 60 * 60
 
 _PLACEHOLDER_MARKERS = {"todo", "tbd", "placeholder", "n/a", "none", "coming soon", "example topic"}

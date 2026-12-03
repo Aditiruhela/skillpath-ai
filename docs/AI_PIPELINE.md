@@ -10,19 +10,19 @@
 - **Configured Model:** `GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview")` resolved at request time (`model = os.getenv("GEMINI_MODEL", GEMINI_MODEL)`). Currently `.env` sets only `GEMINI_API_KEY` (no `GEMINI_MODEL` override), so all AI requests invoke **`gemini-3-flash-preview`** via `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` with header `x-goog-api-key`.
 - **Two Entry Helpers:**
   1. `generate_content_raw(payload, system_instruction, timeout_seconds=120.0)` — raw proxy used by `POST /api/generate`.
-  2. `generate_structured_json(prompt, response_schema, system_instruction, timeout_seconds=35.0)` — wraps Gemini `generationConfig` (`responseMimeType: "application/json"`, `responseSchema`, `temperature: 0.1`) and parses JSON strictly (`502` on empty/invalid JSON).
+  2. `generate_structured_json(prompt, response_schema, system_instruction, timeout_seconds=35.0)` — wraps Gemini `generationConfig` (`responseMimeType: "application/json"`, `responseSchema`, `temperature: 0.1`, plus `"thinkingConfig": {"thinkingLevel": "minimal"}` when targeting Gemini 3 models) and parses JSON strictly (`502` on empty/invalid JSON).
 
 ### Complete Inventory of Gemini Call Sites
 | Flow | Initiator | Endpoint / Function | Schema / Prompt Responsibility |
 | --- | --- | --- | --- |
-| **Roadmap Skeleton** | Frontend `roadmapService.fetchStudyPlanFromGemini` | `POST /api/generate` | Excludes `existingSkills`; demands `{ id, name, aliases }` per skill and structured `projectSpec` (`requiredFeatures` w/ code `signals`, `acceptanceCriteria`). Omits resources & quizzes for latency. |
+| **Roadmap Skeleton** | Frontend `roadmapService.fetchStudyPlanFromGemini` | `POST /api/generate` | Uses `thinkingLevel: "minimal"`, excludes `existingSkills`, demands `{ id, name, aliases }` per skill and concrete `miniProject` tasks; omits deep inline `projectSpec`, resources, and quizzes for low latency. |
 | **AI Resume Analysis** | Frontend `resumeService.analyzeResumeWithAI` | `POST /api/generate` | Matches extracted PDF/TXT text against `topMatchingRole`, `alternativeRoles`, structured `extractedSkills`, and `missingSkills` (explicitly forbids merging skills like `"HTML/CSS"`). |
 | **Adaptive Quiz Replacements** | Frontend `RoadmapView.regenerateWeekAdaptive` | `POST /api/generate` | Fetches `10 - wrongQuestions.length` replacement MCQs after failing $\ge 8/10$, then posts combined list to `/quiz/refresh`. |
-| **Skill Canonicalization** | `StudyPlanner.handleFormSubmit` → `skills.py` | `skill_service.canonicalize_skills_async` (`12s` timeout) | Splits ambiguous space-joined skills and maps aliases (`_CANONICALIZE_SCHEMA`); cached 24h in SQLite `skill_canonical_cache`; deduplicated in-flight; returns non-AI normalized fallback on error. |
-| **Curated Week Resources** | `resources.py` (`/stream`, `/batch`, `/single`) | `resource_service._fetch_resources_from_llm` (`18s` timeout) | Platform-neutral prompt requesting `3` resources (`platform`, `recommendedTopic`, `type`, `isPaid`, `difficulty`, `estimatedDuration`) tailored to focus skills and skipping known basics (`_RESOURCE_SCHEMA`). |
-| **Lazy Checkpoint Quiz Prep** | `plans.py` (`/quiz/prepare`) | `roadmap_service.prepare_week_quiz` (`22s` timeout) | Generates `10` scenario-based MCQs (`_QUIZ_PREP_SCHEMA`); raises HTTP `503` explicitly on failure (no synthetic fallback). |
-| **Dynamic Rubric Synthesis** | `audit_service.execute_audit_job` (legacy/non-AI weeks) | `rubric_service.build_project_rubric_async` (`15s` timeout) | Generates domain, required technologies, file patterns, expectations, and code-signal checks (`_DYNAMIC_RUBRIC_SCHEMA`); cached in `_RUBRIC_MEMORY_CACHE`; falls back to deterministic `generic_spec_extractor` offline. |
-| **Semantic GitHub Repo Audit** | `audit_service._run_semantic_review_if_available` | `generate_structured_json` (`25s` timeout) | Evaluates up to `18,000` chars of fetched source files wrapped inside nonce-randomized XML tags (`<UNTRUSTED_REPOSITORY_DATA_nonce>`); non-fatal `None` fallback to deterministic checks if offline. |
+| **Skill Canonicalization** | `StudyPlanner.handleFormSubmit` → `skills.py` | `skill_service.canonicalize_skills_async` (`18s` timeout) | Splits ambiguous space-joined skills (`" " in key`) and maps aliases (`_CANONICALIZE_SCHEMA`); skips clean single-token disjoint skills; cached 24h in SQLite `skill_canonical_cache`; deduplicated in-flight. |
+| **Curated Week Resources** | `resources.py` (`/stream`, `/batch`, `/single`) | `resource_service._fetch_resources_from_llm` (`30s` timeout) | Platform-neutral prompt requesting `3` resources (`platform`, `recommendedTopic`, `type`, `isPaid`, `difficulty`, `estimatedDuration`) tailored to focus skills and skipping known basics (`_RESOURCE_SCHEMA`). |
+| **Lazy Checkpoint Quiz Prep** | `plans.py` (`/quiz/prepare`) | `roadmap_service.prepare_week_quiz` (`40s` timeout) | Generates `10` scenario-based MCQs (`_QUIZ_PREP_SCHEMA`) lazily when Step 2 passes or Step 3 opens; raises explicit error (`503`/`504`) on failure (no synthetic fallback). |
+| **Dynamic Rubric Synthesis** | `audit_service.execute_audit_job` (on project submission) | `rubric_service.build_project_rubric_async` (`25s` timeout) | Generates domain, required technologies, file patterns, expectations, and code-signal checks (`_DYNAMIC_RUBRIC_SCHEMA`); cached in `_RUBRIC_MEMORY_CACHE`; falls back to deterministic `generic_spec_extractor` offline. |
+| **Semantic GitHub Repo Audit** | `audit_service._run_semantic_review_if_available` | `generate_structured_json` (`30s` timeout) | Evaluates up to `18,000` chars of fetched source files wrapped inside nonce-randomized XML tags (`<UNTRUSTED_REPOSITORY_DATA_nonce>`); non-fatal `None` fallback to deterministic checks if offline. |
 
 ### Exact 429 Root Cause & Previously Amplified Retry Fix
 During live diagnostics on `2026-12-02`:
@@ -46,15 +46,16 @@ During live diagnostics on `2026-12-02`:
 
 ### Flow
 ```text
-Stream Start (frontend `streamResourcesForPlan`)
+Stream Start (frontend `streamResourcesForPlan`, `unlockedOnly=true` default)
   ├─ Check `week.resources` non-empty -> skip
   ├─ Check browser `_clientResourceCache` (normalized key) -> instant client hit
-  └─ Collect pending weeks -> `POST /api/resources/stream` (`X-Learner-Token`)
+  ├─ Skip still-locked weeks (fetched lazily once unlocked/expanded)
+  └─ Collect pending unlocked weeks -> `POST /api/resources/stream` (`X-Learner-Token`)
         └─ Backend `_deduplicate_week_tasks` & per-week `generate_resources_for_week`
               ├─ L1 `_MEMORY_CACHE` hit (24h TTL) -> immediate
               ├─ L2 SQLite `resource_cache` hit (24h TTL) -> warm L1 -> persist week -> emit
               ├─ Shared `_INFLIGHT_RESOURCE_TASKS[(id(loop), cache_key)]` (single-flight dedup)
-              └─ Cache miss -> `asyncio.Semaphore(3)` -> Gemini (`18s` timeout)
+              └─ Cache miss -> `asyncio.Semaphore(3)` -> Gemini (`30s` timeout, `thinkingLevel="minimal"`)
                     -> `validate_and_sanitize_resources()` (rejects placeholders/duplicates)
                     -> Write L1 + L2 cache + `plan_weeks.resources_json`
         └─ `asyncio.as_completed()` yields `\n`-delimited NDJSON chunks (`status: ready | error`)
@@ -64,7 +65,7 @@ Stream Start (frontend `streamResourcesForPlan`)
 - **Implemented:**
   - L1 memory + L2 SQLite 24h persistent cache (`rescache_<sha256>` keyed on `{ role, normalized sorted skills, topic, difficulty }`), plus browser `_clientResourceCache`.
   - Per-event-loop bounded concurrency (`WeakKeyDictionary` mapping loops to `asyncio.Semaphore(3)`), avoiding event-loop binding bugs in async tests.
-  - Per-week error isolation: a timeout (`18s`) or Gemini `429`/`502` marks only that week's `resourceError` with an isolated **Retry Resources** button calling `POST /api/resources/single` (`bypassCache: true`).
+  - Per-week error isolation: a timeout (`30s`) or Gemini `429`/`502` marks only that week's `resourceError` with an isolated **Retry Resources** button calling `POST /api/resources/single` (`bypassCache: true`).
   - Fallback from `ReadableStream` to `POST /api/resources/batch` when streaming reader is unavailable.
   - Quality gate `validate_and_sanitize_resources()` rejects empty/short entries, placeholder markers (`todo`, `tbd`, `placeholder`, `n/a`, `none`, `coming soon`, `example topic`), and `platform::topic` duplicates.
 - **Not Implemented / Proposed Future Work:**

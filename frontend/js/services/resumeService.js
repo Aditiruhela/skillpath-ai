@@ -182,6 +182,8 @@ Analyze the provided resume text thoroughly:
             contents: [{ role: 'user', parts: [{ text: `Resume Text:\n${text}` }] }],
             generationConfig: {
                 responseMimeType: 'application/json',
+                thinkingConfig: { thinkingLevel: 'minimal' },
+                temperature: 0.1,
                 responseSchema: {
                     type: 'OBJECT',
                     properties: {
@@ -240,7 +242,7 @@ Analyze the provided resume text thoroughly:
             }
         };
 
-        const parsed = await callGeminiApi(payload, systemPrompt);
+        const parsed = await callGeminiApi(payload, systemPrompt, { timeoutMs: 45000 });
         applyResumeAnalysisResults(parsed);
         showToast('Resume analyzed and skills synced!', 'success');
     } catch (err) {

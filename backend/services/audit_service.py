@@ -345,7 +345,7 @@ async def _run_semantic_review_if_available(
             prompt=prompt,
             response_schema=schema,
             system_instruction=system_instruction,
-            timeout_seconds=25.0,
+            timeout_seconds=30.0,
         )
     except GeminiServiceError:
         return None

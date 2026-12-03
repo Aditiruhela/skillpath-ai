@@ -1210,6 +1210,13 @@ async function handleQuizSubmit(event, weekIdx) {
         renderGapAnalysisPanel();
         updateProgressMetrics();
         if (typeof updateLearningMotivationUI === 'function') updateLearningMotivationUI();
+
+        if (updatedWeek.quizPassed && typeof streamResourcesForPlan === 'function') {
+            streamResourcesForPlan(currentPlan, {
+                unlockedOnly: true,
+                onWeekUpdate: () => renderWeekCards()
+            });
+        }
     } catch (err) {
         showToast(err.message || 'Could not submit quiz.', 'error');
     }
@@ -1240,6 +1247,8 @@ Ensure each question is scenario-based with 4 options, a 0-based correctAnswerIn
                 contents: [{ role: 'user', parts: [{ text: prompt }] }],
                 generationConfig: {
                     responseMimeType: 'application/json',
+                    thinkingConfig: { thinkingLevel: 'minimal' },
+                    temperature: 0.2,
                     responseSchema: {
                         type: 'OBJECT',
                         properties: {
@@ -1262,7 +1271,7 @@ Ensure each question is scenario-based with 4 options, a 0-based correctAnswerIn
                 }
             };
 
-            const parsedData = await callGeminiApi(payload);
+            const parsedData = await callGeminiApi(payload, null, { timeoutMs: 45000 });
             replacementQuestions = parsedData.questions || [];
             if (replacementQuestions.length < numNewNeeded) {
                 throw new Error('Insufficient replacement questions returned.');
@@ -1291,9 +1300,22 @@ Ensure each question is scenario-based with 4 options, a 0-based correctAnswerIn
 }
 
 function toggleWeekExpand(weekIdx) {
-    if (!currentPlan?.weeks?.[weekIdx]?.unlocked) return;
-    currentPlan.weeks[weekIdx].expanded = !currentPlan.weeks[weekIdx].expanded;
+    const week = currentPlan?.weeks?.[weekIdx];
+    if (!week?.unlocked) return;
+    week.expanded = !week.expanded;
     renderWeekCards();
+    if (
+        week.expanded
+        && (!Array.isArray(week.resources) || week.resources.length === 0)
+        && !week.resourceLoading
+        && !week.resourceError
+        && typeof streamResourcesForPlan === 'function'
+    ) {
+        streamResourcesForPlan(currentPlan, {
+            unlockedOnly: true,
+            onWeekUpdate: () => renderWeekCards()
+        });
+    }
 }
 
 function toggleExpandAll(shouldExpand) {

@@ -23,7 +23,11 @@ from main import app, create_app, parse_allowed_origins  # noqa: E402
 from models.schemas import ResourceBatchRequest, ResourceWeekTask  # noqa: E402
 from services.audit_service import create_submission_job, reconcile_interrupted_audits  # noqa: E402
 from services.auth_service import validate_auth_config, verify_learner_token  # noqa: E402
-from services.gemini_client import GeminiServiceError  # noqa: E402
+from services.gemini_client import (  # noqa: E402
+    GeminiServiceError,
+    _apply_model_generation_defaults,
+    generate_structured_json,
+)
 from services.rate_limiter import clear_rate_limits  # noqa: E402
 from services.resource_service import (  # noqa: E402
     build_resource_cache_key,
@@ -631,6 +635,67 @@ class ResourceAndDynamicSkillTests(unittest.TestCase):
         sub_data = after_sub.json()["submission"]
         self.assertEqual(sub_data["status"], "AUDIT_FAILED")
         self.assertEqual(sub_data["errorCode"], "SERVER_RESTARTED")
+
+    def test_08_thinking_defaults_and_skip_clean_canonicalize(self):
+        # 1. Gemini 3 receives minimal thinkingLevel default while non-Gemini-3 strips thinkingConfig cleanly
+        g3_body = _apply_model_generation_defaults(
+            {"generationConfig": {"responseMimeType": "application/json"}},
+            "gemini-3-flash-preview",
+            default_thinking_level="minimal",
+        )
+        self.assertEqual(g3_body["generationConfig"]["thinkingConfig"], {"thinkingLevel": "minimal"})
+
+        g25_body = _apply_model_generation_defaults(
+            {"generationConfig": {"responseMimeType": "application/json", "thinkingConfig": {"thinkingLevel": "minimal"}}},
+            "gemini-2.5-flash",
+        )
+        self.assertNotIn("thinkingConfig", g25_body["generationConfig"])
+
+        # verify generate_structured_json forwards thinkingLevel="minimal" automatically on Gemini 3
+        captured = {}
+
+        async def _fake_raw(payload, system_instruction=None, timeout_seconds=120.0):
+            captured["payload"] = payload
+            return {"candidates": [{"content": {"parts": [{"text": '{"ok": true}'}]}}]}
+
+        with (
+            patch.dict(os.environ, {"GEMINI_MODEL": "gemini-3-flash-preview"}, clear=False),
+            patch("services.gemini_client.generate_content_raw", side_effect=_fake_raw),
+        ):
+            parsed = asyncio.run(
+                generate_structured_json(
+                    prompt="test",
+                    response_schema={"type": "OBJECT", "properties": {"ok": {"type": "BOOLEAN"}}},
+                    system_instruction="sys",
+                    timeout_seconds=10.0,
+                )
+            )
+        self.assertEqual(parsed, {"ok": True})
+        self.assertEqual(captured["payload"]["generationConfig"]["thinkingConfig"], {"thinkingLevel": "minimal"})
+
+        # 2. Clean disjoint single-token skills must NOT burn an unnecessary Gemini canonicalization call
+        canon_calls = 0
+
+        async def _fail_if_called(*args, **kwargs):
+            nonlocal canon_calls
+            canon_calls += 1
+            return {"entries": []}
+
+        with patch("services.skill_service.generate_structured_json", side_effect=_fail_if_called):
+            res_clean = self.client.post(
+                "/api/skills/canonicalize",
+                json={
+                    "rawSkills": ["Python", "SQL"],
+                    "targetSkills": ["FastAPI", "Docker"],
+                    "targetRole": "Backend Developer",
+                },
+                headers=self.headers,
+            )
+        self.assertEqual(res_clean.status_code, 200)
+        body_clean = res_clean.json()
+        self.assertFalse(body_clean["aiResolved"])
+        self.assertEqual(canon_calls, 0)
+        self.assertEqual([s["name"] for s in body_clean["skills"]], ["Python", "SQL"])
 
 
 if __name__ == "__main__":

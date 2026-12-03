@@ -164,6 +164,32 @@ def _build_gemini_http_error(res: httpx.Response, model: str) -> GeminiServiceEr
     )
 
 
+def _apply_model_generation_defaults(
+    body: dict[str, Any],
+    model: str,
+    default_thinking_level: Optional[str] = None,
+) -> dict[str, Any]:
+    """
+    Normalize generationConfig safely per target model:
+    - For Gemini 3 preview/flash models, apply default thinkingConfig when requested
+      (e.g. 'minimal' for fast structured JSON calls) so deep default reasoning does not stall latency.
+    - For non-Gemini-3 models, strip unsupported Gemini 3 thinkingConfig keys.
+    """
+    updated = dict(body)
+    gen_cfg = updated.get("generationConfig")
+    cfg = dict(gen_cfg) if isinstance(gen_cfg, dict) else {}
+
+    if "gemini-3" in (model or "").lower():
+        if default_thinking_level and "thinkingConfig" not in cfg:
+            cfg["thinkingConfig"] = {"thinkingLevel": default_thinking_level}
+    else:
+        cfg.pop("thinkingConfig", None)
+
+    if cfg or "generationConfig" in updated:
+        updated["generationConfig"] = cfg
+    return updated
+
+
 async def generate_content_raw(
     payload: dict[str, Any],
     system_instruction: Optional[str] = None,
@@ -180,7 +206,7 @@ async def generate_content_raw(
         )
 
     model = os.getenv("GEMINI_MODEL", GEMINI_MODEL)
-    body = dict(payload)
+    body = _apply_model_generation_defaults(dict(payload), model)
     if system_instruction:
         body["systemInstruction"] = {"parts": [{"text": system_instruction}]}
 
@@ -236,14 +262,19 @@ async def generate_structured_json(
     timeout_seconds: float = 35.0,
 ) -> dict[str, Any]:
     """Invoke Gemini expecting a JSON object conforming to response_schema."""
-    payload = {
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "responseMimeType": "application/json",
-            "responseSchema": response_schema,
-            "temperature": 0.1,
+    model = os.getenv("GEMINI_MODEL", GEMINI_MODEL)
+    payload = _apply_model_generation_defaults(
+        {
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "responseMimeType": "application/json",
+                "responseSchema": response_schema,
+                "temperature": 0.1,
+            },
         },
-    }
+        model,
+        default_thinking_level="minimal",
+    )
     raw = await generate_content_raw(
         payload=payload,
         system_instruction=system_instruction,

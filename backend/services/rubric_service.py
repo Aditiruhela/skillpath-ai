@@ -259,7 +259,7 @@ async def build_project_rubric_async(
             prompt=prompt,
             response_schema=_DYNAMIC_RUBRIC_SCHEMA,
             system_instruction=system_instruction,
-            timeout_seconds=15.0,
+            timeout_seconds=25.0,
         )
         features = [
             {

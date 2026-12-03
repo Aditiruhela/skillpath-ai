@@ -39,6 +39,7 @@ function _applyWeekResourceResult(planId, result) {
 async function _fetchResourceBatchFallback(requestBody, planId, onWeekUpdate) {
     const data = await apiRequest('/api/resources/batch', {
         method: 'POST',
+        timeoutMs: 45000,
         body: JSON.stringify(requestBody)
     });
     (data.results || []).forEach(resItem => {
@@ -50,11 +51,11 @@ async function _fetchResourceBatchFallback(requestBody, planId, onWeekUpdate) {
 }
 
 /**
- * Progressively load resources for all weeks lacking curated resources.
+ * Progressively load resources for unlocked weeks lacking curated resources.
  * Deduplicates simultaneous streams for the same plan, serves instant client-cache hits,
  * and streams each week's resources as soon as completed on the server.
  */
-async function streamResourcesForPlan(plan, { onWeekUpdate } = {}) {
+async function streamResourcesForPlan(plan, { onWeekUpdate, unlockedOnly = true } = {}) {
     if (!plan || !plan.id || !Array.isArray(plan.weeks)) return;
 
     if (_inflightResourceStreams.has(plan.id)) {
@@ -78,6 +79,12 @@ async function streamResourcesForPlan(plan, { onWeekUpdate } = {}) {
             week.resourceLoading = false;
             week.resourceError = null;
             clientHits++;
+            return;
+        }
+
+        if (unlockedOnly && !week.unlocked) {
+            week.resourceLoading = false;
+            week.resourceError = null;
             return;
         }
 
@@ -112,9 +119,10 @@ async function streamResourcesForPlan(plan, { onWeekUpdate } = {}) {
 
     const runPromise = (async () => {
         try {
-            let token = await ensureLearnerSession(false);
+            let token = await ensureLearnerSession(false, { timeoutMs: 30000 });
             let res = await fetchOnce(`${BACKEND_URL}/api/resources/stream`, {
                 method: 'POST',
+                timeoutMs: 45000,
                 headers: {
                     'Content-Type': 'application/json',
                     'X-Learner-Token': token
@@ -123,9 +131,10 @@ async function streamResourcesForPlan(plan, { onWeekUpdate } = {}) {
             });
 
             if (res.status === 401) {
-                token = await ensureLearnerSession(true);
+                token = await ensureLearnerSession(true, { timeoutMs: 30000 });
                 res = await fetchOnce(`${BACKEND_URL}/api/resources/stream`, {
                     method: 'POST',
+                    timeoutMs: 45000,
                     headers: {
                         'Content-Type': 'application/json',
                         'X-Learner-Token': token
@@ -220,6 +229,7 @@ async function retryWeekResources(weekIdx) {
         try {
             const result = await apiRequest('/api/resources/single', {
                 method: 'POST',
+                timeoutMs: 40000,
                 body: JSON.stringify({
                     planId,
                     targetRole: currentPlan.targetRole,
@@ -288,7 +298,7 @@ async function prepareWeekQuizIfNeeded(planId, weekNumber) {
         try {
             const updatedServerPlan = await apiRequest(
                 `/api/plans/${encodeURIComponent(planId)}/weeks/${weekNumber}/quiz/prepare`,
-                { method: 'POST' }
+                { method: 'POST', timeoutMs: 48000 }
             );
             if (currentPlan && currentPlan.id === planId) {
                 const targetBefore = currentPlan.weeks?.find(w => w.weekNumber === weekNumber);

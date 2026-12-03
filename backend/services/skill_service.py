@@ -205,15 +205,17 @@ def _needs_semantic_resolution(
     raw_items: list[dict[str, Any]],
     target_items: list[dict[str, Any]],
 ) -> bool:
+    """
+    Invoke AI canonicalization only for entries that could genuinely contain
+    space-packed multiple skills not already matching an exact target skill.
+    Single-token clean skills (e.g. 'Python', 'SQL') do not burn an extra AI round-trip.
+    """
     if not raw_items:
         return False
     target_keys = {t["id"] for t in target_items} | {t["normalizedKey"] for t in target_items}
     for s in raw_items:
         key = s["normalizedKey"]
-        # Ambiguous space-joined input not matched as an exact single target phrase, OR short acronym/alias check against targets
         if " " in key and key not in target_keys:
-            return True
-        if target_items and key not in target_keys:
             return True
     return False
 
@@ -275,7 +277,7 @@ async def canonicalize_skills_async(
                 prompt=prompt,
                 response_schema=_CANONICALIZE_SCHEMA,
                 system_instruction=system_instruction,
-                timeout_seconds=12.0,
+                timeout_seconds=18.0,
             )
             flat_skills: list[dict[str, Any]] = []
             seen: set[str] = set()

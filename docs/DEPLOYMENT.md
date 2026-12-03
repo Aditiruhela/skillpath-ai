@@ -50,7 +50,7 @@
    - `test_github_url_validation`
    - `test_security_token_isolation_and_locked_week_bypass_prevention`
    - `test_help_report_review_issue_flow`
-2. **[`backend/tests/test_resource_pipeline.py`](../backend/tests/test_resource_pipeline.py) (`7` tests, mocked Gemini + FastAPI `TestClient`):**
+2. **[`backend/tests/test_resource_pipeline.py`](../backend/tests/test_resource_pipeline.py) (`8` tests, mocked Gemini + FastAPI `TestClient`):**
    - `test_01_cache_hit_and_normalization`
    - `test_02_parallel_concurrency_and_single_flight_dedup`
    - `test_03_partial_failure_isolation_streaming_and_single_week_retry`
@@ -58,6 +58,7 @@
    - `test_05_dynamic_ai_skill_canonicalization_cached_and_legacy_compatible`
    - `test_06_gemini_quota_exhausted_no_loop_and_transient_retry`
    - `test_07_production_security_cors_rate_limit_and_db_path`: verifies `401` unauthenticated/forged `/api/generate`, `429 APP_RATE_LIMITED` + `Retry-After` distinct from Gemini `429`, fail-closed `ENVIRONMENT=production` startup checks (`SKILLPATH_SESSION_SECRET`, `ALLOWED_ORIGINS`, strict CORS preflight), `DATABASE_PATH` + `/health` `200`/`503`, and `reconcile_interrupted_audits()`.
+   - `test_08_thinking_defaults_and_skip_clean_canonicalize`: verifies Gemini 3 `thinkingLevel: "minimal"` defaults on `generate_structured_json()`, clean stripping on Gemini 2.5 models, and skipping redundant AI canonicalization for clean single-token skills.
 
 ### Remaining Test Gaps
 - No committed automated Playwright/Vitest DOM test suite inside `skillpath_final/` (`node --check` and headless Chrome CDP checks run cleanly externally).

@@ -352,36 +352,32 @@ function selectTargetRole(roleName, explicitMissing = null, fallbackExisting = n
     applyRolePreset(roleName, fallbackExisting, explicitMissing);
 }
 
-function startLoadingAnimation() {
+function renderLoadingStageProgress(steps, activeIdx) {
     const stepsContainer = document.getElementById('loadingSteps');
-    if (!stepsContainer || typeof LOADING_STEPS === 'undefined') return;
-    stepsContainer.innerHTML = '';
-    loadingStepTimers.forEach(t => clearTimeout(t));
-    loadingStepTimers = [];
+    if (!stepsContainer || !Array.isArray(steps)) return;
 
-    LOADING_STEPS.forEach((step) => {
-        const timer = setTimeout(() => {
-            stepsContainer.querySelectorAll('.loading-step').forEach(el => {
-                el.classList.remove('loading-step-active');
-                el.classList.add('loading-step-done');
-                const iconWrap = el.querySelector('.loading-step-icon');
-                if (iconWrap) {
-                    iconWrap.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-500"></i>';
-                }
-            });
-
-            const stepEl = document.createElement('div');
-            stepEl.className = 'loading-step loading-step-active text-xs sm:text-sm';
-            stepEl.innerHTML = `
+    stepsContainer.innerHTML = steps.map((step, idx) => {
+        const isDone = idx < activeIdx;
+        const isActive = idx === activeIdx;
+        const stateClass = isDone ? 'loading-step-done' : (isActive ? 'loading-step-active' : 'opacity-50');
+        const iconHtml = isDone
+            ? '<i class="fa-solid fa-circle-check text-emerald-500"></i>'
+            : `<i class="fa-solid ${step.icon} ${isActive ? 'animate-pulse' : ''}"></i>`;
+        return `
+            <div class="loading-step ${stateClass} text-xs sm:text-sm" data-loading-stage="${escapeHtml(step.id || String(idx))}">
                 <span class="loading-step-icon w-7 h-7 rounded-lg bg-white dark:bg-[#181426] flex items-center justify-center flex-shrink-0 shadow-sm">
-                    <i class="fa-solid ${step.icon} animate-pulse"></i>
+                    ${iconHtml}
                 </span>
                 <span>${escapeHtml(step.text)}</span>
-            `;
-            stepsContainer.appendChild(stepEl);
-        }, step.delay);
-        loadingStepTimers.push(timer);
-    });
+            </div>
+        `;
+    }).join('');
+}
+
+function startLoadingAnimation(steps = LOADING_STEPS, activeIdx = 0) {
+    loadingStepTimers.forEach(t => clearTimeout(t));
+    loadingStepTimers = [];
+    renderLoadingStageProgress(steps, activeIdx);
 }
 
 function stopLoadingAnimation() {
@@ -457,32 +453,65 @@ async function handleFormSubmit(event) {
     const submitBtn = event?.target?.querySelector('button[type="submit"]') || null;
     if (submitBtn) submitBtn.disabled = true;
 
+    let existingStructured = typeof parseSkillList === 'function' ? parseSkillList(existingRaw) : [];
+    const missingStructured = typeof parseSkillList === 'function' ? parseSkillList(missingRaw) : [];
+    const targetKeySet = new Set(missingStructured.map(m => m.normalizedKey));
+    const needsSkillCanonicalization = typeof canonicalizeSkillsOnBackend === 'function'
+        && existingStructured.some(s => /\s/.test(s.normalizedKey || '') && !targetKeySet.has(s.normalizedKey));
+
     document.getElementById('planErrorContainer')?.classList.add('hidden');
     document.getElementById('planOutputContainer')?.classList.add('hidden');
     const loadingEl = document.getElementById('loadingContainer');
     const statusTextEl = document.getElementById('loadingStatusText');
-    if (statusTextEl) {
-        statusTextEl.innerText = `Structuring your ${weeksCount}-week personalized curriculum for ${targetRole}...`;
-    }
+
+    const loadingStepsForRun = [
+        { id: 'connect', text: 'Connecting to server...', icon: 'fa-plug-circle-bolt' },
+        ...(needsSkillCanonicalization
+            ? [{ id: 'canonicalize', text: 'Analyzing your current skills...', icon: 'fa-magnifying-glass' }]
+            : []),
+        { id: 'generate', text: 'Generating roadmap...', icon: 'fa-road' },
+        { id: 'register', text: 'Saving your study plan...', icon: 'fa-floppy-disk' }
+    ];
+    const setStage = (stageId, statusMessage) => {
+        const idx = Math.max(0, loadingStepsForRun.findIndex(s => s.id === stageId));
+        renderLoadingStageProgress(loadingStepsForRun, idx);
+        if (statusTextEl && statusMessage) {
+            statusTextEl.innerText = statusMessage;
+        }
+    };
+
     if (loadingEl) {
         loadingEl.classList.remove('hidden');
         loadingEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-    startLoadingAnimation();
+    startLoadingAnimation(loadingStepsForRun, 0);
 
     _activePlanSubmitPromise = (async () => {
         let succeeded = false;
         try {
-            // Canonicalize any packed/ambiguous skill entries dynamically via cached AI endpoint before plan generation
-            let existingStructured = typeof parseSkillList === 'function' ? parseSkillList(existingRaw) : [];
-            const missingStructured = typeof parseSkillList === 'function' ? parseSkillList(missingRaw) : [];
-            let canonicalAliasMap = {};
+            // 1. Connect / wake backend server cleanly before counting AI generation time
+            const warmAlready = typeof isBackendWarmRecently === 'function' && isBackendWarmRecently();
+            setStage(
+                'connect',
+                warmAlready
+                    ? 'Connecting to server...'
+                    : 'Connecting to server (waking backend if idle)...'
+            );
+            if (typeof ensureBackendReady === 'function') {
+                await ensureBackendReady(65000);
+            } else if (typeof ensureLearnerSession === 'function') {
+                await ensureLearnerSession(false);
+            }
 
-            if (typeof canonicalizeSkillsOnBackend === 'function' && existingStructured.length > 0) {
+            // 2. Canonicalize only space-packed/ambiguous multi-word entries when present
+            let canonicalAliasMap = {};
+            if (needsSkillCanonicalization) {
+                setStage('canonicalize', 'Checking and normalizing skill entries...');
                 const canonRes = await canonicalizeSkillsOnBackend(
                     existingStructured,
                     missingStructured,
-                    targetRole
+                    targetRole,
+                    { timeoutMs: 22000 }
                 );
                 if (Array.isArray(canonRes?.skills) && canonRes.skills.length > 0) {
                     existingStructured = typeof parseSkillList === 'function' ? parseSkillList(canonRes.skills) : canonRes.skills;
@@ -494,17 +523,21 @@ async function handleFormSubmit(event) {
                 }
             }
 
-            const fetchPromise = fetchStudyPlanFromGemini(
+            // 3. Generate AI roadmap skeleton (real AbortController timeout inside callGeminiApi)
+            setStage('generate', `Generating roadmap for ${targetRole} (${weeksCount} weeks)...`);
+            const generated = await fetchStudyPlanFromGemini(
                 targetRole,
                 existingStructured,
                 missingStructured,
                 weeksCount,
-                canonicalAliasMap
+                canonicalAliasMap,
+                { timeoutMs: CONFIG.TIMEOUT_MS }
             );
-            const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('AI request timed out.')), CONFIG.TIMEOUT_MS));
-            const generated = await Promise.race([fetchPromise, timeoutPromise]);
+
+            // 4. Register plan on backend SQLite (unlocking Week 1, building initial rubrics)
+            setStage('register', 'Saving roadmap and unlocking Week 1...');
             try {
-                currentPlan = await registerPlanOnBackend(generated);
+                currentPlan = await registerPlanOnBackend(generated, { timeoutMs: 25000 });
             } catch (regErr) {
                 console.warn('Backend plan registration failed:', regErr);
                 currentPlan = generated;
@@ -512,7 +545,7 @@ async function handleFormSubmit(event) {
             _lastFailedRoadmapPayload = null;
             succeeded = true;
             ActivityTracker.recordActivity();
-            showToast(`Your ${weeksCount}-week ${targetRole} curriculum is ready! Streaming curated resources...`, 'success');
+            showToast(`Your ${weeksCount}-week ${targetRole} roadmap is ready! Loading Week 1 resources...`, 'success');
         } catch (error) {
             console.error('Roadmap generation failed:', error);
             _lastFailedRoadmapPayload = { targetRole, existingRaw, missingRaw, weeksCount };
@@ -546,14 +579,10 @@ async function handleFormSubmit(event) {
                 document.getElementById('planOutputContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
                 if (typeof streamResourcesForPlan === 'function') {
-                    const planIdSnapshot = currentPlan.id;
                     streamResourcesForPlan(currentPlan, {
+                        unlockedOnly: true,
                         onWeekUpdate: () => {
                             if (typeof renderWeekCards === 'function') renderWeekCards();
-                        }
-                    }).then(() => {
-                        if (currentPlan && currentPlan.id === planIdSnapshot && typeof prepareWeekQuizIfNeeded === 'function') {
-                            prepareWeekQuizIfNeeded(planIdSnapshot, 1);
                         }
                     });
                 }
