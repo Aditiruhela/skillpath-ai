@@ -218,8 +218,7 @@ Analyze the provided resume text thoroughly:
                                 type: 'OBJECT',
                                 properties: {
                                     id: { type: 'STRING' },
-                                    name: { type: 'STRING' },
-                                    aliases: { type: 'ARRAY', items: { type: 'STRING' } }
+                                    name: { type: 'STRING' }
                                 },
                                 required: ['id', 'name']
                             }
@@ -230,8 +229,7 @@ Analyze the provided resume text thoroughly:
                                 type: 'OBJECT',
                                 properties: {
                                     id: { type: 'STRING' },
-                                    name: { type: 'STRING' },
-                                    aliases: { type: 'ARRAY', items: { type: 'STRING' } }
+                                    name: { type: 'STRING' }
                                 },
                                 required: ['id', 'name']
                             }

@@ -43,7 +43,7 @@ CRITICAL RULES:
 1. CANDIDATE'S ALREADY-KNOWN SKILLS: ${JSON.stringify(existingNames)}
    - NEVER include weeks teaching skills the candidate already knows or their basics.
 2. STRUCTURED SKILL OBJECTS:
-   - Return skills strictly as separate structured objects { "id": "normalized-id", "name": "Human-Readable Name", "aliases": [] }.
+   - Return skills strictly as separate structured objects { "id": "normalized-id", "name": "Human-Readable Name" }.
    - ONE logical skill = ONE object. NEVER merge distinct skills into one string (never "html css" or combined names unless one true concept).
    - Assign matching canonical \`id\` values when a skill corresponds to an existing/missing skill above.
 3. MINI-PROJECT SPECIFICATION:
@@ -62,8 +62,7 @@ Generate the ${durationWeeks}-week roadmap skeleton with structured skills and c
         type: 'OBJECT',
         properties: {
             id: { type: 'STRING' },
-            name: { type: 'STRING' },
-            aliases: { type: 'ARRAY', items: { type: 'STRING' } }
+            name: { type: 'STRING' }
         },
         required: ['id', 'name']
     };

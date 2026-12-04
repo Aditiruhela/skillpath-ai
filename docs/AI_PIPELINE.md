@@ -15,7 +15,7 @@
 ### Complete Inventory of Gemini Call Sites
 | Flow | Initiator | Endpoint / Function | Schema / Prompt Responsibility |
 | --- | --- | --- | --- |
-| **Roadmap Skeleton** | Frontend `roadmapService.fetchStudyPlanFromGemini` | `POST /api/generate` | Uses `thinkingLevel: "minimal"`, excludes `existingSkills`, demands `{ id, name, aliases }` per skill and concrete `miniProject` tasks; omits deep inline `projectSpec`, resources, and quizzes for low latency. |
+| **Roadmap Skeleton** | Frontend `roadmapService.fetchStudyPlanFromGemini` | `POST /api/generate` | Uses `thinkingLevel: "minimal"`, excludes `existingSkills`, demands `{ id, name }` per skill (normalized client/server into full structured skills) and concrete `miniProject` tasks; omits deep nested arrays, `projectSpec`, resources, and quizzes for low latency. |
 | **AI Resume Analysis** | Frontend `resumeService.analyzeResumeWithAI` | `POST /api/generate` | Matches extracted PDF/TXT text against `topMatchingRole`, `alternativeRoles`, structured `extractedSkills`, and `missingSkills` (explicitly forbids merging skills like `"HTML/CSS"`). |
 | **Adaptive Quiz Replacements** | Frontend `RoadmapView.regenerateWeekAdaptive` | `POST /api/generate` | Fetches `10 - wrongQuestions.length` replacement MCQs after failing $\ge 8/10$, then posts combined list to `/quiz/refresh`. |
 | **Skill Canonicalization** | `StudyPlanner.handleFormSubmit` → `skills.py` | `skill_service.canonicalize_skills_async` (`18s` timeout) | Splits ambiguous space-joined skills (`" " in key`) and maps aliases (`_CANONICALIZE_SCHEMA`); skips clean single-token disjoint skills; cached 24h in SQLite `skill_canonical_cache`; deduplicated in-flight. |
