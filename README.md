@@ -1,10 +1,10 @@
 # 🎓 SkillPath AI
 
-**AI-Powered Personalized Learning Roadmap & Skill-Gap Analysis Platform**
+### AI-Powered Adaptive Learning & Skill Verification Platform
 
-SkillPath AI is a full-stack learning platform that dynamically creates personalized study roadmaps based on a learner's **career goal, existing skills, skill gaps, available study time, and selected duration**.
+SkillPath AI is a full-stack AI-powered learning platform that generates **personalized study roadmaps** based on a learner's goal, existing skills, skill gaps, available study time, and selected duration.
 
-Rather than using fixed curricula, SkillPath dynamically scopes an achievable learning path and guides users through a structured workflow:
+Instead of using fixed curricula, SkillPath dynamically determines **what can realistically be learned within the available time** and builds a structured progression:
 
 **Learn → Complete Resources → Build Project → GitHub Verification → Pass Quiz → Unlock Next Week**
 
@@ -12,321 +12,268 @@ Rather than using fixed curricula, SkillPath dynamically scopes an achievable le
 
 ---
 
-## ✨ Key Features
+## 🚀 What Makes SkillPath Different?
 
-### 🧠 AI-Powered Adaptive Roadmaps
+Most learning-roadmap generators simply return a list of topics.
 
-Generate personalized **4, 5, or 6-week learning roadmaps** based on:
+SkillPath creates an **adaptive learning workflow**.
 
-- Target role or learning goal
-- Current skills
-- Skills the learner wants to acquire
-- Available study hours per day
-- Selected roadmap duration
+It considers:
 
-Duration is treated as a **learning-budget constraint**, not simply a week count.
+- 🎯 Target role or learning goal
+- 🧠 Existing skills
+- 📉 Skill gaps
+- ⏱️ Study hours per day
+- 📅 4, 5, or 6-week duration
+- 🔗 Prerequisite relationships
+- 📚 Realistic achievable scope
 
-If a goal is too broad for the available time, SkillPath prioritizes essential foundations and practical outcomes while explicitly deferring material that cannot realistically fit.
+If a learner selects a short duration for a very broad subject, SkillPath does **not** claim that the entire domain can be mastered.
 
-> **The system compresses scope, not learning quality.**
+Instead, it prioritizes essential concepts and practical outcomes while deferring topics that cannot realistically fit.
+
+> **SkillPath compresses scope, not learning quality.**
+
+---
+
+## ✨ Core Features
+
+### 🧠 Adaptive AI Roadmap Generation
+
+Generates personalized 4, 5, or 6-week roadmaps using the learner's available time and existing knowledge.
+
+The system dynamically creates:
+
+- Achievable learning outcome
+- Included learning scope
+- Deferred topics
+- Prerequisite-aware progression
+- Weekly learning objectives
+- Depth levels
+- Mini-projects
+
+A learner studying **4 weeks × 1 hour/day** therefore receives a different achievable scope from someone studying **4 weeks × 4 hours/day**.
 
 ---
 
 ### 🎯 Dynamic Skill-Gap Analysis
 
-SkillPath compares the learner's existing knowledge against the skills required by the generated roadmap.
+SkillPath identifies:
 
-It supports:
+- Already-covered skills
+- Missing skills
+- Skills mapped to roadmap weeks
+- Previously unseen technologies/skills
+- Duplicate and equivalent skill representations
 
-- Covered skill detection
-- Required skill-gap identification
-- Skill-to-roadmap-week mapping
-- Dynamic/previously unseen skills
-- Duplicate normalization
-- “Hide skills I already know” filtering
+Users can also hide skills they already know.
 
-The architecture does not require maintaining a hardcoded dictionary for every possible technology or domain.
-
----
-
-### ⏱️ Adaptive Scope Planning
-
-The roadmap planner considers:
-
-```text
-Learning Goal
-      +
-Current Skills
-      +
-Missing Skills
-      +
-Duration
-      +
-Study Hours / Day
-      ↓
-Adaptive Scope Planner
-      ↓
-Achievable Outcome
-      ↓
-Weekly Learning Roadmap
-```
-
-For example, a learner studying for **4 weeks × 1 hour/day** receives a different achievable scope from someone studying **4 weeks × 4 hours/day**.
-
-The planner dynamically determines:
-
-- Included learning scope
-- Deferred topics
-- Prerequisite ordering
-- Depth level
-- Weekly objectives
-- Practical project scope
-- Achievable final outcome
+The architecture supports arbitrary skills without maintaining a hardcoded curriculum for every possible technology or domain.
 
 ---
 
-## 📚 Structured Weekly Learning
+### 📚 AI-Powered Learning Resources
 
-Each roadmap week contains:
+Each roadmap week receives relevant learning resources based on its actual objectives and scope.
 
-- Core learning objectives
-- Focus skills
-- Prerequisite-aware progression
-- Estimated learning effort
-- Curated learning resources
-- Mini-project assignment
-- GitHub submission
-- Automated project review
-- Checkpoint quiz
+Resources are:
 
-Weeks unlock progressively after completing the required workflow.
+- Generated dynamically
+- Loaded progressively
+- Cached where appropriate
+- Retryable independently
+- Generated lazily for future weeks
+
+Only the currently unlocked week requires immediate resource generation, reducing unnecessary AI requests.
 
 ---
 
-## 📖 AI-Powered Learning Resources
+### 💻 Mini-Projects & GitHub Verification
 
-Resources are generated according to the actual scoped roadmap rather than from fixed resource lists.
+Every week includes a practical project.
 
-The system supports:
-
-- Topic-specific learning resources
-- Progressive/lazy resource generation
-- Resource completion tracking
-- Per-week resource loading
-- Resource caching
-- Individual retry handling
-
-Resources for future locked weeks are generated lazily to reduce unnecessary AI calls and latency.
-
----
-
-## 💻 GitHub Project Verification
-
-Each roadmap week contains a practical mini-project.
-
-Learners submit a public GitHub repository URL, which SkillPath analyzes against the project's generated requirements.
-
-The audit pipeline includes:
+The learner submits a public GitHub repository, which SkillPath evaluates through:
 
 ```text
 GitHub Repository
-       ↓
-Repository Retrieval
-       ↓
-Static Repository Analysis
-       ↓
+        ↓
+Repository Analysis
+        ↓
 Project-Specific Rubric
-       ↓
+        ↓
 AI-Assisted Semantic Review
-       ↓
-Evaluation / Report
+        ↓
+Verification Report
 ```
 
-Project evaluation is aligned with the concepts actually taught in the learner's roadmap.
-
-Deferred or out-of-scope concepts are not used to unfairly evaluate the project.
+The audit is aligned with the learner's actual roadmap, so users are not evaluated on concepts that were intentionally deferred.
 
 ---
 
-## 📝 Adaptive Checkpoint Quizzes
+### 📝 Adaptive Checkpoint Quizzes
 
-After project verification, learners complete a checkpoint quiz before progressing.
+After completing the learning resources and passing project verification, the learner takes a checkpoint quiz.
 
-Quiz generation is:
+Quizzes are:
 
 - Week-specific
 - Based on concepts actually taught
+- Generated lazily
 - Scope-aware
-- Generated lazily to reduce unnecessary AI usage
 
-Advanced concepts intentionally deferred by the roadmap planner are excluded from assessment.
+Passing the checkpoint unlocks the next week.
 
 ---
 
-## 🧩 System Architecture
+## 🔄 Learning Workflow
 
 ```text
-                    ┌───────────────────────┐
-                    │       User            │
-                    └───────────┬───────────┘
-                                │
-                                ▼
-                    ┌───────────────────────┐
-                    │   Frontend            │
-                    │ HTML / CSS / JS       │
-                    └───────────┬───────────┘
-                                │ HTTPS API
-                                ▼
-                    ┌───────────────────────┐
-                    │   FastAPI Backend     │
-                    └─────┬─────┬─────┬─────┘
-                          │     │     │
-              ┌───────────┘     │     └────────────┐
-              ▼                 ▼                  ▼
-        ┌──────────┐      ┌──────────┐      ┌──────────┐
-        │ Gemini   │      │ GitHub   │      │ SQLite   │
-        │   API    │      │   API    │      │ Database │
-        └──────────┘      └──────────┘      └──────────┘
+Generate Personalized Roadmap
+            ↓
+     Complete Resources
+            ↓
+       Build Project
+            ↓
+ Submit GitHub Repository
+            ↓
+   Automated Verification
+            ↓
+      Pass Weekly Quiz
+            ↓
+      Unlock Next Week
+```
+
+---
+
+## 🏗️ Architecture
+
+```text
+                    User
+                     │
+                     ▼
+            ┌─────────────────┐
+            │    Frontend     │
+            │ HTML / CSS / JS │
+            └────────┬────────┘
+                     │ HTTPS
+                     ▼
+            ┌─────────────────┐
+            │ FastAPI Backend │
+            └────┬────┬────┬──┘
+                 │    │    │
+          ┌──────┘    │    └──────┐
+          ▼           ▼           ▼
+     Gemini API   GitHub API    SQLite
 ```
 
 ---
 
 ## 🛠️ Tech Stack
 
-### Frontend
-
+**Frontend**
 - HTML5
 - CSS3
 - Vanilla JavaScript
 - Modular JavaScript architecture
-- Runtime API configuration
 
-### Backend
-
+**Backend**
 - Python
 - FastAPI
 - Pydantic
 - Uvicorn
 - HTTPX
 
-### AI
-
+**AI**
 - Google Gemini API
 - Structured JSON generation
-- Dynamic roadmap planning
-- AI-assisted skill canonicalization
-- Resource and quiz generation
-- Semantic project evaluation
+- Adaptive scope planning
+- Resource & quiz generation
+- AI-assisted repository evaluation
 
-### Database
-
+**Database**
 - SQLite
 - WAL mode
-- Persistent roadmap and progress storage
-- Resource caching
-- Skill canonicalization caching
+- Persistent roadmap/progress storage
+- Resource and skill canonicalization caching
 
-### External Integration
-
+**External Integration**
 - GitHub API
-- GitHub repository analysis
 
-### Deployment
-
+**Deployment**
 - Render Static Site — Frontend
-- Render Web Service — FastAPI Backend
+- Render Web Service — Backend
 
 ---
 
-## 🔐 Production & Reliability Features
+## ⚡ AI & Performance Optimization
 
-SkillPath includes:
+SkillPath minimizes unnecessary AI calls using:
+
+- Lazy resource generation
+- Lazy quiz generation
+- Resource caching
+- Skill canonicalization caching
+- Request deduplication
+- Quota-aware error handling
+- Structured timeouts
+- Progressive loading
+
+A normal initial roadmap flow requires approximately:
+
+```text
+1 AI call → Roadmap + Adaptive Scope Plan
+1 AI call → Week 1 Resources
+```
+
+Future resources and quizzes are generated only when required.
+
+---
+
+## 🔐 Production Reliability
+
+The deployed application includes:
 
 - Session-based API authentication
 - Server-side rate limiting
 - Production CORS restrictions
 - Environment-based secret management
-- Gemini quota-aware error handling
+- Gemini quota handling
 - Structured API errors
 - Request timeout handling
-- Lazy AI generation
-- AI request deduplication
-- SQLite health monitoring
-- Graceful external API failure handling
+- Database health checks
+- External API failure handling
 - Single-worker deployment safeguards
-
----
-
-## ⚡ AI Request Optimization
-
-The initial roadmap flow is designed to minimize unnecessary AI usage.
-
-Typical initial generation:
-
-```text
-1 Gemini call → Roadmap + Scope Plan
-
-1 Gemini call → Week 1 Resources
-```
-
-Additional resources and quizzes are generated lazily as the learner progresses.
-
-This prevents locked weeks from unnecessarily consuming AI quota.
 
 ---
 
 ## 🧪 Testing & Evaluation
 
-The project contains automated backend tests covering:
+SkillPath includes **22 automated backend tests** covering areas such as:
 
+- Adaptive duration planning
+- Learning-budget calculation
 - Roadmap validation
 - Dynamic skill handling
-- Duration-aware planning
-- Learning-budget calculations
 - Database compatibility
-- Resource pipeline behavior
+- Resource generation pipeline
 - Scope alignment
-- Production security
-- API rate limiting
-- Gemini error handling
+- API security
+- Rate limiting
+- Gemini failure handling
 
-The current backend test suite contains **22 passing tests**.
-
-SkillPath also includes an offline roadmap evaluation framework for testing:
+An offline roadmap evaluation framework also evaluates:
 
 - Duration compliance
-- Duplicate-topic detection
-- Prerequisite ordering
 - Scope realism
+- Prerequisite ordering
 - Personalization
 - Time sensitivity
+- Duplicate topics
 - Project alignment
 - Unknown-skill robustness
-- 4 vs 5 vs 6-week roadmap comparisons
+- 4 vs 5 vs 6-week roadmap differences
 
-Live AI quality metrics are intentionally kept separate from deterministic offline metrics.
-
----
-
-## 🧠 Example Personalization
-
-Two users requesting the same learning goal may receive significantly different roadmaps.
-
-### Beginner
-
-```text
-Goal: Computer Science & Engineering
-Current Skills: None
-
-Week 1 → Computational Foundations & Algorithms
-Week 2 → Systems Programming & Architecture
-Week 3 → Data Modeling & Scalability
-Week 4 → Distributed Engineering & Software Practices
-```
-
-### Experienced Learner
-
-If the learner already knows many foundational technologies, SkillPath can skip known fundamentals and allocate the available learning budget toward deeper topics such as distributed systems, cloud-native engineering, performance, and advanced integration.
+Live AI quality metrics are kept separate from deterministic offline evaluation results.
 
 ---
 
@@ -340,7 +287,6 @@ skillpath-ai/
 │   ├── style.css
 │   ├── script.js
 │   ├── config.js
-│   │
 │   ├── assets/
 │   └── js/
 │       ├── components/
@@ -351,8 +297,6 @@ skillpath-ai/
 ├── backend/
 │   ├── main.py
 │   ├── database.py
-│   ├── requirements.txt
-│   │
 │   ├── models/
 │   ├── routers/
 │   ├── services/
@@ -374,9 +318,16 @@ skillpath-ai/
 
 ---
 
-## 🚀 Running Locally
+## 💻 Run Locally
 
-### Backend
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Aditiruhela/skillpath-ai.git
+cd skillpath-ai
+```
+
+### 2. Start the backend
 
 ```bash
 cd backend
@@ -390,10 +341,22 @@ Backend health check:
 http://127.0.0.1:8000/health
 ```
 
-### Frontend
+### 3. Configure environment variables
+
+Create `backend/.env`:
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=your_supported_gemini_model
+GITHUB_TOKEN=your_github_token
+```
+
+Never commit real API keys or secrets.
+
+### 4. Start the frontend
 
 ```bash
-cd frontend
+cd ../frontend
 python -m http.server 3000
 ```
 
@@ -405,81 +368,51 @@ http://127.0.0.1:3000
 
 ---
 
-## 🔑 Environment Configuration
+## 📖 Engineering Documentation
 
-Create a local `.env` inside `backend/` with the required configuration.
+Detailed project documentation is available in [`docs/`](docs/):
 
-Example:
-
-```env
-GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=your_supported_gemini_model
-GITHUB_TOKEN=your_github_token
-```
-
-Never commit real API keys or production secrets.
-
-Production additionally supports environment-based configuration for CORS, session security, and persistent database paths.
-
-See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for deployment details.
-
----
-
-## 📘 Technical Documentation
-
-Detailed engineering documentation is available under [`docs/`](docs/):
-
-- **PRD** — Product requirements and user flows
-- **Architecture** — Frontend/backend architecture and request flows
-- **API** — FastAPI endpoint contracts
-- **Database** — SQLite schema and persistence model
-- **AI Pipeline** — Gemini generation and optimization architecture
-- **Deployment** — Production configuration and deployment
-- **Resume & Interview Brief** — Engineering decisions and interview preparation
+| Document | Purpose |
+|---|---|
+| `PRD.md` | Product requirements & user flows |
+| `ARCHITECTURE.md` | System architecture |
+| `API.md` | Backend API contracts |
+| `DATABASE.md` | Database design |
+| `AI_PIPELINE.md` | AI generation architecture |
+| `DEPLOYMENT.md` | Production deployment |
+| `RESUME_INTERVIEW_BRIEF.md` | Engineering decisions & interview preparation |
 
 ---
 
 ## ⚠️ Current Limitations
 
-- Gemini API usage is subject to provider quota/rate limits.
-- Render's free backend tier may introduce a cold-start delay after inactivity.
-- Current SQLite/in-memory architecture is designed for a single-worker portfolio/demo deployment.
-- Large-scale production deployment would require migration toward infrastructure such as PostgreSQL, distributed caching, and durable background workers.
-- Live AI quality evaluation across large roadmap datasets is not yet automated.
+- Gemini API usage depends on provider quota limits.
+- Render's free backend tier may have a cold-start delay after inactivity.
+- Current SQLite and in-memory architecture targets a single-worker portfolio/demo deployment.
+- Large-scale deployment would require distributed persistence, caching, and durable background processing.
+- Large-scale live AI quality evaluation is not yet automated.
 
 ---
 
-## 🔮 Future Improvements
+## 🔮 Future Scope
 
-For larger-scale production usage:
+Potential production-scale improvements include:
 
-- PostgreSQL persistence
-- Redis caching and distributed rate limiting
-- Durable background job queue
-- Multi-worker backend deployment
-- Prompt/version registry
-- Large-scale roadmap quality evaluation
+- PostgreSQL
+- Redis caching
+- Distributed rate limiting
+- Durable background job queues
+- Multi-worker deployment
+- Prompt/version management
+- Large-scale AI quality evaluation
 - Human curriculum-review calibration
-- A/B testing across AI models/prompts
-- Production telemetry and observability
-- Custom domain and always-on backend hosting
+- A/B testing
+- Production observability
 
 ---
 
-## 💡 Engineering Philosophy
+## 👩‍💻 Author
 
-SkillPath does not assume that selecting a short duration means mastering an entire field.
+**Aditi Ruhela**
 
-Instead:
-
-> **Duration defines the learning budget. The planner dynamically determines the best achievable outcome within that budget.**
-
-This allows the same architecture to support arbitrary learning goals without maintaining hardcoded curricula for every possible domain.
-
----
-
-## 👤 Author
-
-**Divyanshu Kumar**
-
-Built as a full-stack AI engineering project focused on personalized learning, adaptive curriculum planning, AI reliability, and practical skill verification.
+Built as a full-stack AI engineering project focused on **personalized learning, adaptive curriculum planning, AI reliability, and practical skill verification**.
