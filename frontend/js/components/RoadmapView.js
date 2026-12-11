@@ -67,6 +67,45 @@ function renderStudyPlan(plan) {
         trackBadge.classList.remove('hidden');
     }
 
+    const scopeBanner = document.getElementById('planScopeBanner');
+    const budgetBadge = document.getElementById('planBudgetBadge');
+    const outcomeText = document.getElementById('planOutcomeText');
+    const deferredText = document.getElementById('planDeferredText');
+    const outcome = String(plan.scopePlan?.achievableOutcome || '').trim();
+    const deferred = Array.isArray(plan.scopePlan?.deferredTopics)
+        ? plan.scopePlan.deferredTopics.filter(Boolean)
+        : [];
+    const weeksLen = plan.weeks?.length || plan.totalWeeks || 0;
+    const totalHours = plan.totalBudgetHours ?? plan.scopePlan?.totalBudgetHours;
+    const hrsPerDay = plan.hoursPerDay ?? plan.scopePlan?.hoursPerDay;
+
+    if (scopeBanner) {
+        if (outcome || (hrsPerDay && totalHours)) {
+            if (budgetBadge) {
+                if (hrsPerDay && totalHours) {
+                    budgetBadge.innerText = `${weeksLen} Weeks · ${hrsPerDay} hrs/day · ~${totalHours}h budget`;
+                    budgetBadge.classList.remove('hidden');
+                } else {
+                    budgetBadge.classList.add('hidden');
+                }
+            }
+            if (outcomeText) {
+                outcomeText.innerText = outcome || plan.summary || '';
+            }
+            if (deferredText) {
+                if (deferred.length > 0) {
+                    deferredText.innerText = `Deferred beyond this ${weeksLen}-week scope: ${deferred.join(', ')}`;
+                    deferredText.classList.remove('hidden');
+                } else {
+                    deferredText.classList.add('hidden');
+                }
+            }
+            scopeBanner.classList.remove('hidden');
+        } else {
+            scopeBanner.classList.add('hidden');
+        }
+    }
+
     document.getElementById('planOutputContainer')?.classList.remove('hidden');
     const exportBtn = document.getElementById('exportPlanBtn');
     if (exportBtn) {
@@ -610,6 +649,7 @@ function renderWeekCards() {
                             }">
                                 Week ${week.weekNumber} ${isLocked ? '(Locked)' : ''}
                             </span>
+                            ${week.depthLevel ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 font-semibold">${escapeHtml(week.depthLevel)}</span>` : ''}
                             ${(week.focusSkills || []).map(s => `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-[var(--sp-surface)] text-[var(--sp-text-secondary)] border border-[var(--sp-border)] truncate font-medium">${escapeHtml(typeof s === 'string' ? s : (s?.name || s?.label || ''))}</span>`).join('')}
                             <span class="text-[11px] text-[var(--sp-text-muted)] ml-auto sm:ml-0 font-medium"><i class="fa-regular fa-clock text-[var(--sp-primary)] mr-1"></i>${escapeHtml(week.estimatedHours)}</span>
                         </div>
@@ -1240,7 +1280,16 @@ async function regenerateWeekAdaptive(weekIdx) {
         try {
             const firstSkill = week.focusSkills?.[0];
             const topicName = typeof firstSkill === 'string' ? firstSkill : (firstSkill?.name || week.title);
-            const prompt = `Generate exactly ${numNewNeeded} NEW, distinct technical interview multiple-choice questions for role "${currentPlan.targetRole}" focusing on "${topicName}".
+            const deferredTopics = Array.isArray(currentPlan.scopePlan?.deferredTopics)
+                ? currentPlan.scopePlan.deferredTopics.filter(Boolean)
+                : [];
+            const deferredClause = deferredTopics.length > 0
+                ? `\nDeferred / Out-of-Scope Topics (DO NOT test these): ${deferredTopics.slice(0, 10).join(', ')}.`
+                : '';
+            const objectivesClause = Array.isArray(week.learningObjectives) && week.learningObjectives.length > 0
+                ? `\nObjectives: ${week.learningObjectives.slice(0, 3).join('; ')}.`
+                : '';
+            const prompt = `Generate exactly ${numNewNeeded} NEW, distinct technical interview multiple-choice questions for role "${currentPlan.targetRole}" focusing on "${topicName}" (Week ${week.weekNumber}: "${week.title}").${objectivesClause}${deferredClause}
 Ensure each question is scenario-based with 4 options, a 0-based correctAnswerIndex, and an explanation. DO NOT duplicate existing questions.`;
 
             const payload = {

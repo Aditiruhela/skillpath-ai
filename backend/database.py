@@ -68,6 +68,9 @@ def init_db() -> None:
                 missing_skills_json TEXT NOT NULL,
                 total_weeks INTEGER NOT NULL,
                 hide_known INTEGER NOT NULL DEFAULT 0,
+                hours_per_day REAL,
+                total_budget_hours REAL,
+                scope_plan_json TEXT NOT NULL DEFAULT '{}',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             );
@@ -83,6 +86,8 @@ def init_db() -> None:
                 resources_json TEXT NOT NULL,
                 selected_resource_index INTEGER NOT NULL DEFAULT 0,
                 estimated_hours TEXT NOT NULL,
+                depth_level TEXT NOT NULL DEFAULT '',
+                prerequisite_skills_json TEXT NOT NULL DEFAULT '[]',
                 mini_project TEXT NOT NULL,
                 rubric_json TEXT NOT NULL,
                 unlocked INTEGER NOT NULL DEFAULT 0,
@@ -173,3 +178,18 @@ def init_db() -> None:
                 ON skill_canonical_cache (expires_at);
             """
         )
+
+        # Backward-compatible migrations preserving existing SQLite data
+        plan_cols = {row["name"] for row in conn.execute("PRAGMA table_info(plans)").fetchall()}
+        if "hours_per_day" not in plan_cols:
+            conn.execute("ALTER TABLE plans ADD COLUMN hours_per_day REAL;")
+        if "total_budget_hours" not in plan_cols:
+            conn.execute("ALTER TABLE plans ADD COLUMN total_budget_hours REAL;")
+        if "scope_plan_json" not in plan_cols:
+            conn.execute("ALTER TABLE plans ADD COLUMN scope_plan_json TEXT NOT NULL DEFAULT '{}';")
+
+        week_cols = {row["name"] for row in conn.execute("PRAGMA table_info(plan_weeks)").fetchall()}
+        if "depth_level" not in week_cols:
+            conn.execute("ALTER TABLE plan_weeks ADD COLUMN depth_level TEXT NOT NULL DEFAULT '';")
+        if "prerequisite_skills_json" not in week_cols:
+            conn.execute("ALTER TABLE plan_weeks ADD COLUMN prerequisite_skills_json TEXT NOT NULL DEFAULT '[]';")

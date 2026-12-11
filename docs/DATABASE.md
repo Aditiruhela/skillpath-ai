@@ -60,6 +60,9 @@ Stores registered learning roadmaps and top-level learner preferences.
 | `missing_skills_json` | `TEXT NOT NULL` | JSON array of structured skill-gap objects |
 | `total_weeks` | `INTEGER NOT NULL` | Total week count (`updated` dynamically on `POST /weeks/add`) |
 | `hide_known` | `INTEGER NOT NULL DEFAULT 0` | Boolean flag (`0`/`1`) synced by `PATCH /api/plans/{plan_id}/hide-known` |
+| `hours_per_day` | `REAL` | Learner's selected daily study time (`0.5..16.0`, additive nullable migration) |
+| `total_budget_hours` | `REAL` | Derived learning budget (`duration_weeks * hours_per_day * 7`) |
+| `scope_plan_json` | `TEXT NOT NULL DEFAULT '{}'` | JSON `scopePlan` (`startingContext`, `breadthAssessment`, `depthStrategy`, `dependencyOrder[]`, `includedScope[]`, `deferredTopics[]`, `achievableOutcome`, `assumptions[]`) |
 | `created_at` | `TEXT NOT NULL` | Formatted display/creation string |
 | `updated_at` | `TEXT NOT NULL` | UTC ISO-8601 timestamp |
 
@@ -80,6 +83,8 @@ Stores authoritative module progression, resources, project rubrics, verificatio
 | `estimated_hours` | `TEXT NOT NULL` | Weekly effort estimate string |
 | `mini_project` | `TEXT NOT NULL` | Assignment prompt string |
 | `rubric_json` | `TEXT NOT NULL` | Structured dynamic rubric derived from `projectSpec` / generic extractor / AI (`build_project_rubric`) |
+| `depth_level` | `TEXT NOT NULL DEFAULT ''` | Dynamic planner depth label for the week (e.g., `Foundational`, `Applied Depth`) |
+| `prerequisite_skills_json` | `TEXT NOT NULL DEFAULT '[]'` | JSON array of prerequisite skill labels verified prior to this week |
 | `unlocked` | `INTEGER NOT NULL DEFAULT 0` | Progression gate: `1` only for Week 1 initially; `week + 1` flips to `1` on quiz pass ($\ge 8/10$) |
 | `resource_completed` | `INTEGER NOT NULL DEFAULT 0` | Step 1 completion gate required before GitHub submission |
 | `project_status` | `TEXT NOT NULL DEFAULT 'NOT_SUBMITTED'` | One of `NOT_SUBMITTED`, `PENDING`, `AUDITING`, `ACCEPTED`, `CHANGES_REQUIRED`, `AUDIT_FAILED` |

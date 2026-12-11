@@ -8,7 +8,24 @@ const _inflightResourceStreams = new Map();
 const _inflightWeekResourceRetries = new Map();
 const _inflightQuizPrepMap = new Map();
 
-function buildClientResourceKey(targetRole, week) {
+function _compactScopeForRequest(plan) {
+    if (!plan || !plan.scopePlan || typeof plan.scopePlan !== 'object') return null;
+    const deferredTopics = Array.isArray(plan.scopePlan.deferredTopics) ? plan.scopePlan.deferredTopics : [];
+    const includedScope = Array.isArray(plan.scopePlan.includedScope) ? plan.scopePlan.includedScope : [];
+    const achievableOutcome = String(plan.scopePlan.achievableOutcome || '').trim();
+    const depthStrategy = String(plan.scopePlan.depthStrategy || '').trim();
+    if (!deferredTopics.length && !includedScope.length && !achievableOutcome && !depthStrategy) {
+        return null;
+    }
+    return {
+        achievableOutcome,
+        depthStrategy,
+        includedScope,
+        deferredTopics
+    };
+}
+
+function buildClientResourceKey(targetRole, week, planContext = null) {
     const normRole = String(targetRole || '').trim().toLowerCase().replace(/\s+/g, ' ');
     const normTitle = String(week?.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
     const normSkills = (week?.focusSkills || [])
@@ -17,7 +34,15 @@ function buildClientResourceKey(targetRole, week) {
         .sort()
         .join('|');
     const diff = String(week?.difficulty || 'Intermediate').trim().toLowerCase();
-    return `${normRole}::${normSkills}::${normTitle}::${diff}`;
+    const baseKey = `${normRole}::${normSkills}::${normTitle}::${diff}`;
+    const hours = planContext?.hoursPerDay;
+    const deferred = Array.isArray(planContext?.scopePlan?.deferredTopics)
+        ? planContext.scopePlan.deferredTopics.map(d => String(d || '').trim().toLowerCase()).filter(Boolean).sort().join('|')
+        : '';
+    if (!hours && !deferred) {
+        return baseKey;
+    }
+    return `${baseKey}::${hours || ''}::${deferred}`;
 }
 
 function _applyWeekResourceResult(planId, result) {
@@ -29,7 +54,7 @@ function _applyWeekResourceResult(planId, result) {
     if (result.status === 'ready' && Array.isArray(result.resources) && result.resources.length > 0) {
         week.resources = result.resources;
         week.resourceError = null;
-        _clientResourceCache.set(buildClientResourceKey(currentPlan.targetRole, week), result.resources);
+        _clientResourceCache.set(buildClientResourceKey(currentPlan.targetRole, week, currentPlan), result.resources);
     } else {
         week.resourceError = result.error || 'Could not load curated resources for this week.';
     }
@@ -72,7 +97,7 @@ async function streamResourcesForPlan(plan, { onWeekUpdate, unlockedOnly = true 
             return;
         }
 
-        const cKey = buildClientResourceKey(plan.targetRole, week);
+        const cKey = buildClientResourceKey(plan.targetRole, week, plan);
         const cached = _clientResourceCache.get(cKey);
         if (cached && cached.length > 0) {
             week.resources = cached.map(r => ({ ...r }));
@@ -114,6 +139,8 @@ async function streamResourcesForPlan(plan, { onWeekUpdate, unlockedOnly = true 
         planId: plan.id,
         targetRole: plan.targetRole,
         existingSkills: plan.existingSkills || [],
+        hoursPerDay: plan.hoursPerDay ?? null,
+        scopePlan: _compactScopeForRequest(plan),
         tasks: pendingTasks
     };
 
@@ -234,6 +261,8 @@ async function retryWeekResources(weekIdx) {
                     planId,
                     targetRole: currentPlan.targetRole,
                     existingSkills: currentPlan.existingSkills || [],
+                    hoursPerDay: currentPlan.hoursPerDay ?? null,
+                    scopePlan: _compactScopeForRequest(currentPlan),
                     bypassCache: true,
                     task: {
                         weekNumber: week.weekNumber,

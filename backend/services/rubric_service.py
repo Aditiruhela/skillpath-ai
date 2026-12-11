@@ -227,10 +227,11 @@ async def build_project_rubric_async(
     focus_skills: list[str],
     mini_project: str,
     learning_objectives: list[str],
+    scope_plan: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
     Generate project-specific audit criteria dynamically via Gemini directly from
-    the project assignment, falling back to generic requirement extraction if offline.
+    the project assignment and scoped depth, falling back to generic requirement extraction if offline.
     """
     cache_key = _rubric_cache_key(target_role, week_title, focus_skills or [], mini_project)
     if cache_key in _RUBRIC_MEMORY_CACHE:
@@ -239,18 +240,32 @@ async def build_project_rubric_async(
     if not os.getenv("GEMINI_API_KEY"):
         return build_project_rubric(target_role, week_title, focus_skills, mini_project, learning_objectives)
 
+    deferred = (scope_plan or {}).get("deferredTopics") or []
+    scope_note = (
+        f'\nScoped Achievable Outcome: "{scope_plan.get("achievableOutcome")}"'
+        if isinstance(scope_plan, dict) and scope_plan.get("achievableOutcome")
+        else ""
+    )
+    deferred_note = (
+        f"\nDeferred / Out-of-Scope Topics (DO NOT require these in the project): {json.dumps(deferred[:12])}"
+        if deferred
+        else ""
+    )
+
     system_instruction = (
         "You are a senior technical evaluator generating an objective repository audit rubric "
         "from a specific project assignment. Derive all required technologies, expected file patterns "
         "(e.g. '.py', 'package.json', 'dockerfile'), source-code implementation signals (real API symbols, "
-        "imports, or constructs expected in code—not prose words), and functional checks strictly from the assignment."
+        "imports, or constructs expected in code—not prose words), and functional checks strictly from the assignment "
+        "within the roadmap's scoped boundaries."
     )
     prompt = (
         f'Target Role: "{target_role}"\n'
         f'Module Title: "{week_title}"\n'
         f'Focus Skills: {json.dumps(focus_skills or [])}\n'
         f'Project Assignment: "{mini_project}"\n'
-        f'Learning Objectives: {json.dumps(learning_objectives or [])}\n\n'
+        f'Learning Objectives: {json.dumps(learning_objectives or [])}'
+        f"{scope_note}{deferred_note}\n\n"
         "Generate a concise, accurate JSON rubric tailored specifically to this project."
     )
 

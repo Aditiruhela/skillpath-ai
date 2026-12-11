@@ -66,6 +66,8 @@ async def single_resource_route(
         bypass_cache=req.bypassCache,
         plan_id=req.planId,
         learner_id=learner_id,
+        hours_per_day=req.hoursPerDay,
+        scope_plan=req.scopePlan,
     )
 
 

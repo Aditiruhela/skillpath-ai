@@ -19,6 +19,7 @@ from models.schemas import (
 )
 from services.audit_service import _serialize_submission
 from services.gemini_client import GeminiServiceError, generate_structured_json
+from services.roadmap_validator import compute_learning_budget, sanitize_scope_plan, validate_roadmap_structure
 from services.rubric_service import build_project_rubric
 from services.skill_service import normalize_structured_skill_list, skill_display_names
 
@@ -89,12 +90,21 @@ def _serialize_plan(conn, plan_row) -> dict[str, Any]:
         ]
 
         rubric = json.loads(w["rubric_json"])
+        week_keys = set(w.keys())
+        prereq_skills = (
+            json.loads(w["prerequisite_skills_json"])
+            if "prerequisite_skills_json" in week_keys and w["prerequisite_skills_json"]
+            else []
+        )
+        depth_level = (w["depth_level"] if "depth_level" in week_keys else "") or ""
 
         weeks_out.append({
             "weekNumber": w["week_number"],
             "focusSkills": normalize_structured_skill_list(json.loads(w["focus_skills_json"])),
             "title": w["title"],
             "description": w["description"],
+            "depthLevel": depth_level,
+            "prerequisiteSkills": prereq_skills if isinstance(prereq_skills, list) else [],
             "learningObjectives": json.loads(w["learning_objectives_json"]),
             "objectivesCompleted": json.loads(w["objectives_completed_json"]),
             "resources": json.loads(w["resources_json"]),
@@ -129,7 +139,32 @@ def _serialize_plan(conn, plan_row) -> dict[str, Any]:
     )
     progress_percent = round((progress_units / total_weeks) * 100) if total_weeks > 0 else 0
 
-    return {
+    plan_keys = set(plan_row.keys())
+    hours_per_day = plan_row["hours_per_day"] if "hours_per_day" in plan_keys else None
+    total_budget_hours = plan_row["total_budget_hours"] if "total_budget_hours" in plan_keys else None
+    raw_scope = (
+        json.loads(plan_row["scope_plan_json"])
+        if "scope_plan_json" in plan_keys and plan_row["scope_plan_json"]
+        else {}
+    )
+    scope_plan = (
+        sanitize_scope_plan(
+            raw_scope,
+            target_role=plan_row["target_role"],
+            duration_weeks=total_weeks or None,
+            hours_per_day=hours_per_day,
+            total_budget_hours=total_budget_hours,
+        )
+        if (isinstance(raw_scope, dict) and raw_scope) or hours_per_day is not None
+        else {}
+    )
+    learning_budget = (
+        compute_learning_budget(total_weeks, hours_per_day)
+        if hours_per_day is not None and total_weeks > 0
+        else None
+    )
+
+    out = {
         "id": plan_row["id"],
         "targetRole": plan_row["target_role"],
         "planTrack": plan_row["plan_track"],
@@ -147,6 +182,17 @@ def _serialize_plan(conn, plan_row) -> dict[str, Any]:
         },
         "weeks": weeks_out,
     }
+    if hours_per_day is not None:
+        out["hoursPerDay"] = hours_per_day
+    if total_budget_hours is not None:
+        out["totalBudgetHours"] = total_budget_hours
+    elif learning_budget:
+        out["totalBudgetHours"] = learning_budget["totalBudgetHours"]
+    if learning_budget:
+        out["learningBudget"] = learning_budget
+    if scope_plan:
+        out["scopePlan"] = scope_plan
+    return out
 
 
 def register_plan(learner_id: str, req: RegisterPlanRequest) -> dict[str, Any]:
@@ -168,6 +214,50 @@ def register_plan(learner_id: str, req: RegisterPlanRequest) -> dict[str, Any]:
 
         structured_existing = normalize_structured_skill_list(req.existingSkills)
         structured_missing = normalize_structured_skill_list(req.missingSkills)
+        eff_weeks = req.requestedDurationWeeks or len(req.weeks)
+        budget_info = (
+            compute_learning_budget(eff_weeks, req.hoursPerDay)
+            if req.hoursPerDay is not None and eff_weeks >= 1
+            else {}
+        )
+        eff_total_budget = (
+            req.totalBudgetHours
+            if req.totalBudgetHours is not None
+            else budget_info.get("totalBudgetHours")
+        )
+        scope_plan = (
+            sanitize_scope_plan(
+                req.scopePlan,
+                target_role=req.targetRole,
+                duration_weeks=eff_weeks,
+                hours_per_day=req.hoursPerDay,
+                total_budget_hours=eff_total_budget,
+            )
+            if (req.scopePlan or req.hoursPerDay is not None)
+            else {}
+        )
+
+        validation_payload = {
+            "targetRole": req.targetRole,
+            "summary": req.summary,
+            "requestedDurationWeeks": req.requestedDurationWeeks,
+            "hoursPerDay": req.hoursPerDay,
+            "scopePlan": scope_plan,
+            "existingSkills": structured_existing,
+            "weeks": [w.model_dump() for w in req.weeks],
+        }
+        validation = validate_roadmap_structure(
+            validation_payload,
+            requested_weeks=req.requestedDurationWeeks,
+            expected_existing=structured_existing,
+            hours_per_day=req.hoursPerDay,
+            strict_duration=bool(isinstance(req.scopePlan, dict) and req.scopePlan),
+        )
+        if not validation["valid"]:
+            raise HTTPException(
+                status_code=422,
+                detail="; ".join(validation["errors"][:3]) or "Generated roadmap failed structural validation.",
+            )
 
         created_at = req.createdAt or datetime.now(timezone.utc).strftime("%b %d, %Y")
         conn.execute(
@@ -175,8 +265,9 @@ def register_plan(learner_id: str, req: RegisterPlanRequest) -> dict[str, Any]:
             INSERT INTO plans (
                 id, learner_id, target_role, plan_track, summary,
                 existing_skills_json, missing_skills_json, total_weeks,
-                hide_known, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                hide_known, hours_per_day, total_budget_hours, scope_plan_json,
+                created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 plan_id,
@@ -188,6 +279,9 @@ def register_plan(learner_id: str, req: RegisterPlanRequest) -> dict[str, Any]:
                 json.dumps(structured_missing),
                 len(req.weeks),
                 1 if req.hideKnown else 0,
+                req.hoursPerDay,
+                eff_total_budget,
+                json.dumps(scope_plan),
                 created_at,
                 now_iso,
             ),
@@ -208,6 +302,7 @@ def register_plan(learner_id: str, req: RegisterPlanRequest) -> dict[str, Any]:
             )
             questions = (w.quiz or {}).get("questions", [])
             obj_len = len(w.learningObjectives) if w.learningObjectives else 3
+            prereq_list = [str(p).strip() for p in (w.prerequisiteSkills or []) if str(p).strip()][:10]
 
             conn.execute(
                 """
@@ -215,9 +310,10 @@ def register_plan(learner_id: str, req: RegisterPlanRequest) -> dict[str, Any]:
                     plan_id, week_number, title, description, focus_skills_json,
                     learning_objectives_json, objectives_completed_json, resources_json,
                     selected_resource_index, estimated_hours, mini_project, rubric_json,
+                    depth_level, prerequisite_skills_json,
                     unlocked, resource_completed, project_status, project_verified,
                     quiz_json, quiz_passed, quiz_score, user_answers_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, 0, 'NOT_SUBMITTED', 0, ?, 0, NULL, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, 0, 'NOT_SUBMITTED', 0, ?, 0, NULL, ?)
                 """,
                 (
                     plan_id,
@@ -231,6 +327,8 @@ def register_plan(learner_id: str, req: RegisterPlanRequest) -> dict[str, Any]:
                     w.estimatedHours,
                     w.miniProject,
                     json.dumps(rubric),
+                    (w.depthLevel or "").strip()[:60],
+                    json.dumps(prereq_list),
                     1 if week_num == 1 else 0,
                     json.dumps({"questions": questions}),
                     json.dumps([-1] * max(len(questions), 10)),
@@ -518,16 +616,38 @@ async def prepare_week_quiz(
         week_title = week_row["title"]
         focus_skills = skill_display_names(json.loads(week_row["focus_skills_json"]))
         objectives = json.loads(week_row["learning_objectives_json"])
+        plan_keys = set(plan_row.keys())
+        week_keys = set(week_row.keys())
+        raw_scope = (
+            json.loads(plan_row["scope_plan_json"])
+            if "scope_plan_json" in plan_keys and plan_row["scope_plan_json"]
+            else {}
+        )
+        deferred_topics = (raw_scope.get("deferredTopics") or []) if isinstance(raw_scope, dict) else []
+        achievable_outcome = str(raw_scope.get("achievableOutcome") or "") if isinstance(raw_scope, dict) else ""
+        depth_level = (week_row["depth_level"] if "depth_level" in week_keys else "") or ""
 
     loop = asyncio.get_running_loop()
     inflight_key = (id(loop), plan_id, week_number)
 
     async def _generate_and_save() -> list[dict[str, Any]]:
         topic_label = ", ".join(focus_skills) if focus_skills else week_title
+        scope_clauses: list[str] = []
+        if depth_level:
+            scope_clauses.append(f"Target Week Depth: {depth_level}")
+        if achievable_outcome:
+            scope_clauses.append(f"Roadmap Achievable Outcome: {achievable_outcome}")
+        if deferred_topics:
+            scope_clauses.append(
+                f"Deferred / Out-of-Scope Topics (DO NOT test these): {', '.join(str(d) for d in deferred_topics[:10])}"
+            )
+        scope_block = ("\n" + "\n".join(scope_clauses) + "\n") if scope_clauses else "\n"
+
         prompt = (
             f'Generate exactly 10 technical interview-grade multiple-choice questions for role "{target_role}".\n'
             f'Module Topic (Week {week_number}): "{week_title}" (Skills: {topic_label}).\n'
-            f'Objectives: {"; ".join(objectives[:3])}.\n'
+            f'Objectives: {"; ".join(objectives[:3])}.{scope_block}'
+            "Assess ONLY concepts taught in this scoped module and its objectives. "
             "Each question must be scenario-based with 4 distinct plausible options, a 0-based "
             "correctAnswerIndex (0-3), and a concise technical explanation."
         )

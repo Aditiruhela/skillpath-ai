@@ -103,12 +103,12 @@
 All routes under `/api/plans` require **`X-Learner-Token`** (`401` if invalid) and plan ownership (`404` if plan/week not found, `403` if owned by another `learner_id`).
 
 ### `POST /api/plans/register`
-- **Purpose:** Register a generated roadmap in SQLite, build initial per-week project audit rubrics (`projectSpec` or generic extractor), and enforce Week 1 `unlocked = true` while Weeks `2..N` stay locked. Idempotent if matching `id` already belongs to the learner.
+- **Purpose:** Validate structural/duration invariants, register a generated roadmap in SQLite (with `scopePlan` & `hoursPerDay`), build initial per-week project audit rubrics (`projectSpec` or generic extractor), and enforce Week 1 `unlocked = true` while Weeks `2..N` stay locked. Idempotent if matching `id` already belongs to the learner.
 - **Request (`RegisterPlanRequest`):**
-  - `id` (optional `plan_*`), `targetRole` (`1..150` chars), `planTrack`, `summary`, `existingSkills` (`List[Any]`), `missingSkills` (`List[Any]`), `hideKnown` (`bool|null`), `createdAt`, `weeks` (`1..24` items of `PlanWeekInput` requiring `weekNumber 1..24`, `title`, `miniProject`, optional `projectSpec`, `focusSkills`, `learningObjectives`, `resources`, `quiz`).
-- **Response (`200 OK`):** Full authoritative plan object (`id`, `targetRole`, `planTrack`, `summary`, `existingSkills`, `missingSkills`, `totalWeeks`, `hideKnown`, `createdAt`, `progress`, `weeks[]` with `rubricSummary` and sanitized `quiz`).
-- **Service Called:** `roadmap_service.register_plan()`.
-- **Errors:** `401`, `422` validation error.
+  - `id` (optional `plan_*`), `targetRole` (`1..150` chars), `planTrack`, `summary`, `existingSkills` (`List[Any]`), `missingSkills` (`List[Any]`), `hideKnown` (`bool|null`), `requestedDurationWeeks` (`int|null`, `1..24`), `hoursPerDay` (`float|null`, `0.5..16.0`), `totalBudgetHours` (`float|null`), `scopePlan` (`dict|null`), `createdAt`, `weeks` (`1..24` items of `PlanWeekInput` requiring `weekNumber 1..24`, `title`, `miniProject`, optional `depthLevel`, `prerequisiteSkills[]`, `projectSpec`, `focusSkills`, `learningObjectives`, `resources`, `quiz`).
+- **Response (`200 OK`):** Full authoritative plan object (`id`, `targetRole`, `planTrack`, `summary`, `existingSkills`, `missingSkills`, `totalWeeks`, `hideKnown`, optional `hoursPerDay`/`totalBudgetHours`/`learningBudget`/`scopePlan`, `createdAt`, `progress`, `weeks[]` with `depthLevel`, `prerequisiteSkills`, `rubricSummary` and sanitized `quiz`).
+- **Service Called:** `roadmap_service.register_plan()`, `roadmap_validator.validate_roadmap_structure()`.
+- **Errors:** `401`, `422` schema or structural invariant error (duration mismatch, empty week, duplicate topics).
 
 ### `GET /api/plans`
 - **Purpose:** List all plans owned by the authenticated learner ordered by `updated_at DESC`.
@@ -180,6 +180,8 @@ All routes under `/api/resources` and week resource saving require **`X-Learner-
     "planId": "plan_123",
     "targetRole": "Backend Developer",
     "existingSkills": ["Python"],
+    "hoursPerDay": 2.0,
+    "scopePlan": { "achievableOutcome": "...", "deferredTopics": ["..."] },
     "bypassCache": false,
     "tasks": [{ "weekNumber": 1, "title": "...", "focusSkills": [...], "difficulty": "Intermediate", "learningObjectives": [...] }]
   }

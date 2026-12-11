@@ -25,6 +25,52 @@ async function canonicalizeSkillsOnBackend(rawSkills, targetSkills = [], targetR
     }
 }
 
+function computeClientLearningBudget(durationWeeks, hoursPerDay = 2) {
+    const weeks = Math.max(1, Math.min(24, Number(durationWeeks) || 6));
+    const daily = Math.max(0.5, Math.min(16, Number(hoursPerDay) || 2));
+    const weeklyHoursBudget = Math.round(daily * 7 * 10) / 10;
+    const totalBudgetHours = Math.round(weeklyHoursBudget * weeks * 10) / 10;
+    return {
+        durationWeeks: weeks,
+        hoursPerDay: Math.round(daily * 100) / 100,
+        weeklyHoursBudget,
+        totalBudgetHours
+    };
+}
+
+function validateClientRoadmapStructure(plan, expectedWeeks) {
+    const weeks = Array.isArray(plan?.weeks) ? plan.weeks : [];
+    if (weeks.length === 0 || (expectedWeeks && weeks.length !== expectedWeeks)) {
+        const err = new Error(`Expected a ${expectedWeeks}-week roadmap, but received ${weeks.length} weeks. Please Retry.`);
+        err.retryable = true;
+        throw err;
+    }
+
+    const seenSignatures = new Set();
+    weeks.forEach((w, idx) => {
+        const title = String(w?.title || '').trim();
+        const miniProject = String(w?.miniProject || '').trim();
+        const focusSkills = Array.isArray(w?.focusSkills) ? w.focusSkills : [];
+        if (!title || !miniProject || focusSkills.length === 0) {
+            const err = new Error(`Week ${idx + 1} of generated roadmap is incomplete. Please Retry.`);
+            err.retryable = true;
+            throw err;
+        }
+        const focusSig = focusSkills
+            .map(s => String(s?.normalizedKey || s?.id || s?.name || s || '').trim().toLowerCase())
+            .filter(Boolean)
+            .sort()
+            .join('|');
+        const sig = `${title.toLowerCase()}::${focusSig}`;
+        if (seenSignatures.has(sig)) {
+            const err = new Error(`Generated roadmap duplicated topic "${title}". Please Retry.`);
+            err.retryable = true;
+            throw err;
+        }
+        seenSignatures.add(sig);
+    });
+}
+
 async function fetchStudyPlanFromGemini(targetRole, existingSkillsInput, missingSkillsInput, durationWeeks, canonicalAliasMap = null, requestOptions = {}) {
     const existingStructured = typeof parseSkillList === 'function'
         ? parseSkillList(existingSkillsInput || [], canonicalAliasMap)
@@ -35,28 +81,36 @@ async function fetchStudyPlanFromGemini(targetRole, existingSkillsInput, missing
         : [];
 
     const existingNames = existingStructured.map(s => s.name);
+    const budget = computeClientLearningBudget(durationWeeks, requestOptions.hoursPerDay);
 
     const systemPrompt = `You are a Principal Engineering Career Strategist and Curriculum Architect.
-Generate a focused, personalized ${durationWeeks}-week study roadmap strictly aligned with the target role "${targetRole}".
+Design a dynamic, budget-aware ${budget.durationWeeks}-week study roadmap strictly calibrated to target "${targetRole}" within ~${budget.weeklyHoursBudget} hours/week (~${budget.totalBudgetHours} total study hours across ${budget.durationWeeks} weeks).
 
 CRITICAL RULES:
 1. CANDIDATE'S ALREADY-KNOWN SKILLS: ${JSON.stringify(existingNames)}
-   - NEVER include weeks teaching skills the candidate already knows or their basics.
-2. STRUCTURED SKILL OBJECTS:
+   - NEVER schedule weeks teaching skills the candidate already knows or their basics.
+   - Reallocate saved budget toward prerequisites, missing gaps, or deeper practical application.
+2. DYNAMIC SCOPE PLANNING BEFORE WEEKLY MODULES (populate scopePlan FIRST):
+   - Assess target breadth against the ~${budget.totalBudgetHours}h study budget without relying on fixed topic templates.
+   - Determine prerequisite dependencies dynamically (dependencyOrder) so foundations precede dependent topics.
+   - If the requested goal is broader than the time budget allows, prioritize prerequisites -> core high-leverage foundations -> practical milestone (includedScope), explicitly deferring lower-priority or advanced concepts into deferredTopics.
+   - Do NOT squeeze an entire multi-month/year field into unrealistic mastery; set achievableOutcome to start with "By the end of this roadmap, you should be able to ..." describing realistic capabilities achievable within ${budget.totalBudgetHours}h.
+   - Shorter vs longer durations or higher vs lower daily study hours must adapt scope breadth, topic depth, reinforcement, and project sophistication—never copy, pad, truncate, or lower quality.
+3. STRUCTURED SKILL OBJECTS:
    - Return skills strictly as separate structured objects { "id": "normalized-id", "name": "Human-Readable Name" }.
    - ONE logical skill = ONE object. NEVER merge distinct skills into one string (never "html css" or combined names unless one true concept).
-   - Assign matching canonical \`id\` values when a skill corresponds to an existing/missing skill above.
-3. MINI-PROJECT SPECIFICATION:
-   - Each week must define a concrete, practical \`miniProject\` (2-3 sentences detailing what the learner will build, key technical requirements, and deliverable verification) tailored to that week's focus skills.
-4. OUTPUT EFFICIENCY:
-   - Keep descriptions crisp and concise. Do NOT include learning resources or checkpoint quizzes here; those load lazily/progressively after roadmap creation.`;
+4. WEEKLY PROGRESSION & ALIGNMENT:
+   - Output EXACTLY ${budget.durationWeeks} sequential weeks (1..${budget.durationWeeks}) with distinct non-empty titles, realistic depthLevel progression labels, explicit prerequisiteSkills covered earlier or already known, estimatedHours calibrated near ~${budget.weeklyHoursBudget} hrs/week, and concrete miniProject specifications (2-3 sentences) using ONLY skills taught up through that week (never reference deferredTopics).
+5. OUTPUT EFFICIENCY:
+   - Keep descriptions crisp and concise. Do NOT include learning resources or checkpoint quizzes here; those load lazily after roadmap creation.`;
 
-    const userPrompt = `Target Career Role: "${targetRole}"
-Duration: ${durationWeeks} Weeks
+    const userPrompt = `Target Career Role / Learning Goal: "${targetRole}"
+Duration: ${budget.durationWeeks} Weeks
+Daily Study Time: ${budget.hoursPerDay} hours/day (~${budget.weeklyHoursBudget} hrs/week, ~${budget.totalBudgetHours} total hours budget)
 Already Known Skills: ${JSON.stringify(existingStructured.map(s => ({ id: s.id, name: s.name })))}
 Skill Gaps To Bridge: ${JSON.stringify(missingStructured.map(s => ({ id: s.id, name: s.name })))}
 
-Generate the ${durationWeeks}-week roadmap skeleton with structured skills and concrete weekly miniProjects.`;
+First compute scopePlan (realistic scope boundary, dependencyOrder, includedScope, deferredTopics, achievableOutcome), then generate the exact ${budget.durationWeeks}-week roadmap skeleton.`;
 
     const skillObjectSchema = {
         type: 'OBJECT',
@@ -65,6 +119,29 @@ Generate the ${durationWeeks}-week roadmap skeleton with structured skills and c
             name: { type: 'STRING' }
         },
         required: ['id', 'name']
+    };
+
+    const scopePlanSchema = {
+        type: 'OBJECT',
+        properties: {
+            startingContext: { type: 'STRING' },
+            breadthAssessment: { type: 'STRING' },
+            depthStrategy: { type: 'STRING' },
+            dependencyOrder: { type: 'ARRAY', items: { type: 'STRING' } },
+            includedScope: { type: 'ARRAY', items: { type: 'STRING' } },
+            deferredTopics: { type: 'ARRAY', items: { type: 'STRING' } },
+            achievableOutcome: { type: 'STRING' },
+            assumptions: { type: 'ARRAY', items: { type: 'STRING' } }
+        },
+        required: [
+            'startingContext',
+            'breadthAssessment',
+            'depthStrategy',
+            'dependencyOrder',
+            'includedScope',
+            'deferredTopics',
+            'achievableOutcome'
+        ]
     };
 
     const payload = {
@@ -78,6 +155,7 @@ Generate the ${durationWeeks}-week roadmap skeleton with structured skills and c
                 properties: {
                     targetRole: { type: 'STRING' },
                     planTrack: { type: 'STRING' },
+                    scopePlan: scopePlanSchema,
                     summary: { type: 'STRING' },
                     existingSkills: { type: 'ARRAY', items: skillObjectSchema },
                     missingSkills: { type: 'ARRAY', items: skillObjectSchema },
@@ -89,17 +167,29 @@ Generate the ${durationWeeks}-week roadmap skeleton with structured skills and c
                             properties: {
                                 weekNumber: { type: 'NUMBER' },
                                 focusSkills: { type: 'ARRAY', items: skillObjectSchema },
+                                depthLevel: { type: 'STRING' },
+                                prerequisiteSkills: { type: 'ARRAY', items: { type: 'STRING' } },
                                 title: { type: 'STRING' },
                                 description: { type: 'STRING' },
                                 learningObjectives: { type: 'ARRAY', items: { type: 'STRING' } },
                                 estimatedHours: { type: 'STRING' },
                                 miniProject: { type: 'STRING' }
                             },
-                            required: ['weekNumber', 'focusSkills', 'title', 'description', 'learningObjectives', 'estimatedHours', 'miniProject']
+                            required: [
+                                'weekNumber',
+                                'focusSkills',
+                                'depthLevel',
+                                'prerequisiteSkills',
+                                'title',
+                                'description',
+                                'learningObjectives',
+                                'estimatedHours',
+                                'miniProject'
+                            ]
                         }
                     }
                 },
-                required: ['targetRole', 'summary', 'weeks']
+                required: ['targetRole', 'scopePlan', 'summary', 'weeks']
             }
         }
     };
@@ -126,12 +216,33 @@ Generate the ${durationWeeks}-week roadmap skeleton with structured skills and c
     parsed.id = 'plan_' + Date.now();
     parsed.targetRole = targetRole;
     parsed.planTrack = parsed.planTrack || (finalMissing.length > 0 ? 'Personalized Skill-Gap Track' : 'Advanced Specialization Track');
+    parsed.requestedDurationWeeks = budget.durationWeeks;
+    parsed.hoursPerDay = budget.hoursPerDay;
+    parsed.totalBudgetHours = budget.totalBudgetHours;
+    parsed.learningBudget = budget;
+    parsed.scopePlan = {
+        targetGoal: targetRole,
+        startingContext: parsed.scopePlan?.startingContext || '',
+        requestedDurationWeeks: budget.durationWeeks,
+        hoursPerDay: budget.hoursPerDay,
+        totalBudgetHours: budget.totalBudgetHours,
+        breadthAssessment: parsed.scopePlan?.breadthAssessment || '',
+        depthStrategy: parsed.scopePlan?.depthStrategy || '',
+        dependencyOrder: Array.isArray(parsed.scopePlan?.dependencyOrder) ? parsed.scopePlan.dependencyOrder : [],
+        includedScope: Array.isArray(parsed.scopePlan?.includedScope) ? parsed.scopePlan.includedScope : [],
+        deferredTopics: Array.isArray(parsed.scopePlan?.deferredTopics) ? parsed.scopePlan.deferredTopics : [],
+        achievableOutcome: parsed.scopePlan?.achievableOutcome || parsed.summary || '',
+        assumptions: Array.isArray(parsed.scopePlan?.assumptions) ? parsed.scopePlan.assumptions : []
+    };
     parsed.existingSkills = finalExisting;
     parsed.missingSkills = finalMissing;
     parsed.canonicalAliasMap = canonicalAliasMap || {};
     parsed.hideKnown = savedHideKnown;
     parsed.weeks = (parsed.weeks || []).map((w, idx) => ({
         ...w,
+        weekNumber: idx + 1,
+        depthLevel: w.depthLevel || '',
+        prerequisiteSkills: Array.isArray(w.prerequisiteSkills) ? w.prerequisiteSkills : [],
         focusSkills: typeof parseSkillList === 'function' ? parseSkillList(w.focusSkills || [], canonicalAliasMap) : (w.focusSkills || []),
         resources: [],
         resourceLoading: idx === 0,
@@ -151,6 +262,7 @@ Generate the ${durationWeeks}-week roadmap skeleton with structured skills and c
         objectivesCompleted: new Array(w.learningObjectives ? w.learningObjectives.length : 3).fill(false)
     }));
 
+    validateClientRoadmapStructure(parsed, budget.durationWeeks);
     return parsed;
 }
 
@@ -202,10 +314,16 @@ async function registerPlanOnBackend(plan) {
         hideKnown: typeof plan.hideKnown === 'boolean'
             ? plan.hideKnown
             : (typeof getHideKnownPreference === 'function' ? getHideKnownPreference() : false),
+        requestedDurationWeeks: plan.requestedDurationWeeks || (plan.weeks || []).length,
+        hoursPerDay: plan.hoursPerDay ?? null,
+        totalBudgetHours: plan.totalBudgetHours ?? null,
+        scopePlan: plan.scopePlan || null,
         createdAt: plan.createdAt,
         weeks: (plan.weeks || []).map(w => ({
             weekNumber: w.weekNumber,
             focusSkills: w.focusSkills || [],
+            depthLevel: w.depthLevel || '',
+            prerequisiteSkills: Array.isArray(w.prerequisiteSkills) ? w.prerequisiteSkills : [],
             title: w.title,
             description: w.description || '',
             learningObjectives: w.learningObjectives || [],
@@ -379,8 +497,17 @@ function exportPlanMarkdown() {
     if (!currentPlan) return;
     let md = `# SkillPath AI Study Plan: ${currentPlan.targetRole}\n\n`;
     md += `**Summary:** ${currentPlan.summary}\n\n`;
+    if (currentPlan.hoursPerDay && currentPlan.totalBudgetHours) {
+        md += `**Study Budget:** ${currentPlan.weeks?.length || currentPlan.totalWeeks} weeks · ${currentPlan.hoursPerDay} hrs/day (~${currentPlan.totalBudgetHours} total hours)\n\n`;
+    }
+    if (currentPlan.scopePlan?.achievableOutcome) {
+        md += `**Achievable Outcome:** ${currentPlan.scopePlan.achievableOutcome}\n\n`;
+    }
+    if (Array.isArray(currentPlan.scopePlan?.deferredTopics) && currentPlan.scopePlan.deferredTopics.length > 0) {
+        md += `**Deferred Beyond Current Scope:** ${currentPlan.scopePlan.deferredTopics.join(', ')}\n\n`;
+    }
     currentPlan.weeks.forEach(w => {
-        md += `### Week ${w.weekNumber}: ${w.title}\n`;
+        md += `### Week ${w.weekNumber}: ${w.title}${w.depthLevel ? ` (${w.depthLevel})` : ''}\n`;
         md += `- **Project Verification:** ${w.projectVerified ? 'Verified ✓' : (w.projectStatus || 'Not Submitted')}\n`;
         md += `- **Quiz Status:** ${w.quizPassed ? 'Verified Passed' : 'Pending/Locked'}\n`;
         md += `- **Description:** ${w.description}\n`;

@@ -498,9 +498,9 @@
 
                             <!-- Study Plan Generator Form -->
                             <form id="studyPlanForm" onsubmit="handleFormSubmit(event)" class="space-y-5">
-                                <!-- Row 1: Target Role + Plan Duration -->
+                                <!-- Row 1: Target Role + Plan Duration + Daily Study Time -->
                                 <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-                                    <div class="md:col-span-8">
+                                    <div class="md:col-span-6">
                                         <label for="targetRole" class="block text-xs sm:text-sm font-bold text-[var(--sp-text-primary)] mb-1.5">
                                             1. Target Job Role <span class="text-rose-500">*</span>
                                         </label>
@@ -532,7 +532,7 @@
                                         </div>
                                     </div>
 
-                                    <div class="md:col-span-4">
+                                    <div class="md:col-span-3">
                                         <label for="planDuration" class="block text-xs sm:text-sm font-bold text-[var(--sp-text-primary)] mb-1.5">
                                             Plan Duration
                                         </label>
@@ -544,6 +544,23 @@
                                                 <option value="4">4 Weeks (Accelerated)</option>
                                                 <option value="5">5 Weeks (Standard)</option>
                                                 <option value="6" selected>6 Weeks (Comprehensive)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="md:col-span-3">
+                                        <label for="dailyStudyHours" class="block text-xs sm:text-sm font-bold text-[var(--sp-text-primary)] mb-1.5">
+                                            Daily Study Time
+                                        </label>
+                                        <div class="relative">
+                                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--sp-text-muted)]">
+                                                <i class="fa-regular fa-clock text-sm"></i>
+                                            </div>
+                                            <select id="dailyStudyHours" class="custom-select w-full pl-10 py-3 text-sm font-semibold cursor-pointer">
+                                                <option value="1">1 hr / day</option>
+                                                <option value="2" selected>2 hrs / day</option>
+                                                <option value="3">3 hrs / day</option>
+                                                <option value="4">4 hrs / day</option>
                                             </select>
                                         </div>
                                     </div>
@@ -677,6 +694,17 @@
                             <i class="fa-solid fa-download text-emerald-500"></i> Export
                         </button>
                     </div>
+                </div>
+
+                <div id="planScopeBanner" class="hidden rounded-xl bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] p-4 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--sp-primary)] flex items-center gap-1.5">
+                            <i class="fa-solid fa-bullseye"></i> Scoped Achievable Outcome
+                        </span>
+                        <span id="planBudgetBadge" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-violet-50 dark:bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-500/30"></span>
+                    </div>
+                    <p id="planOutcomeText" class="text-xs sm:text-sm text-[var(--sp-text-primary)] font-medium leading-relaxed"></p>
+                    <p id="planDeferredText" class="hidden text-[11px] sm:text-xs text-[var(--sp-text-muted)] leading-relaxed"></p>
                 </div>
 
                 <div>
@@ -1153,21 +1181,21 @@
     </footer>
 
     <!-- Modular Application Scripts (ordered for both HTTP and file:// compatibility) -->
-    <script src="config.js?v=3.4"></script>
-    <script src="js/data/catalog.js?v=3.4"></script>
-    <script src="js/utils/storage.js?v=3.4"></script>
-    <script src="js/utils/skillUtils.js?v=3.4"></script>
-    <script src="js/utils/helpers.js?v=3.4"></script>
-    <script src="js/services/apiService.js?v=3.4"></script>
-    <script src="js/services/resourceService.js?v=3.4"></script>
-    <script src="js/services/resumeService.js?v=3.4"></script>
-    <script src="js/services/roadmapService.js?v=3.4"></script>
-    <script src="js/components/Navbar.js?v=3.4"></script>
-    <script src="js/components/LearningPaths.js?v=3.4"></script>
-    <script src="js/components/SkillExploration.js?v=3.4"></script>
-    <script src="js/components/StudyPlanner.js?v=3.4"></script>
-    <script src="js/components/RoadmapView.js?v=3.4"></script>
-    <script src="js/components/Modals.js?v=3.4"></script>
-    <script src="script.js?v=3.4"></script>
+    <script src="config.js?v=3.5"></script>
+    <script src="js/data/catalog.js?v=3.5"></script>
+    <script src="js/utils/storage.js?v=3.5"></script>
+    <script src="js/utils/skillUtils.js?v=3.5"></script>
+    <script src="js/utils/helpers.js?v=3.5"></script>
+    <script src="js/services/apiService.js?v=3.5"></script>
+    <script src="js/services/resourceService.js?v=3.5"></script>
+    <script src="js/services/resumeService.js?v=3.5"></script>
+    <script src="js/services/roadmapService.js?v=3.5"></script>
+    <script src="js/components/Navbar.js?v=3.5"></script>
+    <script src="js/components/LearningPaths.js?v=3.5"></script>
+    <script src="js/components/SkillExploration.js?v=3.5"></script>
+    <script src="js/components/StudyPlanner.js?v=3.5"></script>
+    <script src="js/components/RoadmapView.js?v=3.5"></script>
+    <script src="js/components/Modals.js?v=3.5"></script>
+    <script src="script.js?v=3.5"></script>
 </body>
 </html>

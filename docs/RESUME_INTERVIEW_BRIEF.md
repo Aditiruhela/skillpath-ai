@@ -11,16 +11,16 @@
 - **Verified Tech Stack:** FastAPI, Python (`asyncio`, `sqlite3` WAL, HTTPX, Pydantic), Modular Vanilla JS (ES6+), Tailwind CSS, Custom CSS Tokens, PDF.js, Google Gemini API (`gemini-3-flash-preview`), GitHub REST API (`v3`), HMAC-SHA256 Token Auth, `unittest`.
 
 ### Resume Bullets (3-Bullet Concise Version)
-- Engineered a FastAPI + SQLite career learning platform with **server-enforced progression gates** where module unlocking requires completing resources, passing an automated **GitHub repository code audit** ($\ge 70\%$ score, zero critical failures), and scoring $\ge 8/10$ on dynamically generated technical quizzes.
-- Designed a **dictionary-free structured skill & dynamic rubric system** (`{ id, name, normalizedKey, aliases }` + cached AI canonicalization and `projectSpec`-driven rubric synthesis) that handles arbitrary unseen technologies cleanly without hardcoded taxonomies, paired with boundary-safe live gap filtering (`"Hide skills I already know"`).
+- Engineered a FastAPI + SQLite career learning platform with **duration- and time-budget-aware dynamic scope planning** (`duration × daily study hours`, `scopePlan` + `422` invariant validator) and **server-enforced progression gates** requiring resource completion, automated **GitHub repository code verification** ($\ge 70\%$ score, zero critical failures), and $\ge 8/10$ checkpoint quizzes.
+- Designed a **dictionary-free structured skill & dynamic rubric system** (`{ id, name, normalizedKey, aliases }` + cached AI canonicalization and `projectSpec`/scope-aligned rubric synthesis) that handles arbitrary unseen technologies cleanly without hardcoded taxonomies, paired with boundary-safe live gap filtering (`"Hide skills I already know"`).
 - Built a concurrent **NDJSON resource-streaming pipeline** with 24h L1/L2 SQLite caching, per-event-loop `asyncio.Semaphore(3)` concurrency bounds, single-flight request deduplication, per-week error isolation, and smart `429` quota classification (`QUOTA_EXHAUSTED` non-retry vs transient `RetryInfo` backoff).
 
 ### Resume Bullets (5-Bullet Extended Version)
-- Architected a decoupled modular frontend (**15** ES6 JS modules, client-side **PDF.js** resume parsing, Light/Dark CSS token design system) synced against an authoritative **FastAPI** backend (**22** HTTP endpoints across **6** routers) and a **6-table WAL-mode SQLite** database.
+- Architected a decoupled modular frontend (**15** ES6 JS modules, client-side **PDF.js** resume parsing, Light/Dark CSS token design system) synced against an authoritative **FastAPI** backend (**22** HTTP endpoints across **6** routers) and a backward-migrated **6-table WAL-mode SQLite** database.
+- Upgraded roadmap generation to perform single-call **dynamic scope compression** (`scopePlan` generated before `weeks[]` in `responseSchema` without adding extra Gemini calls), enforcing dependency ordering, `deferredTopics` exclusion across downstream quizzes/resources/audits, programmatic `422` validation, and a `9`-dimension pairwise offline + disk-cached evaluation harness (`4W vs 5W vs 6W`).
 - Built an asynchronous **Hybrid GitHub Project Auditor** (`PENDING` → `AUDITING` → verdict) combining prioritized GitHub REST tree/blob inspection (up to `26` files), static code/dependency/error-handling/boilerplate analysis, and nonce-isolated Gemini semantic verification hardened against repository prompt injection.
 - Eliminated skill-flattening bugs and static keyword dictionaries by propagating lossless structured skills end-to-end, backed by cached SQLite AI canonicalization (`skill_canonical_cache`) and `localStorage`/SQLite-synced `"Hide skills I already know"` state with sequence guards against out-of-order responses.
-- Optimized multi-week resource loading using `asyncio.as_completed()` NDJSON streaming, L1/L2 24h caching (`resource_cache`), single-flight deduplication across concurrent tasks, and lazy per-week quiz preparation (`correctAnswerIndex` stripped until graded).
-- Resolved upstream Gemini `429` retry amplification (**4** frontend retries × **2** backend retries per click → strictly **`1`** `/api/generate` call) by parsing `QuotaFailure`/`RetryInfo` payloads into structured retryable vs quota-exhausted responses, backed by **15** mocked unit/integration tests and headless Chrome E2E verification.
+- Resolved upstream Gemini `429` retry amplification (**4** frontend retries × **2** backend retries per click → strictly **`1`** `/api/generate` call) by parsing `QuotaFailure`/`RetryInfo` payloads into structured retryable vs quota-exhausted responses, backed by **22** backend unit/integration tests and headless Chrome E2E verification.
 
 ### Key Engineering Challenges Solved
 1. **Preventing Client-Side Bypass & Answer Leakage:** Moving progression trust off `localStorage` onto SQLite (`roadmap_service.py` + `audit_service.py`), stripping `correctAnswerIndex` before submission, and issuing zero-friction HMAC-signed `X-Learner-Token` sessions.
@@ -35,15 +35,16 @@
 
 ### Verifiable Metrics vs. Unmeasured Metrics
 - **Directly Verifiable from Repo & Tests:**
-  - `22` FastAPI application operations (`6` routers + `main.py` routes), `6` SQLite tables, `3` indexes.
-  - `15` backend unit/integration tests (mocked GitHub/Gemini + FastAPI `TestClient` production checks); `7` frontend skill-utility test groups (`test_skill_utils.js`).
-  - `POST /api/generate` HTTP requests per click reduced from `4` (`fetchWithBackoff` 3+1) to `1` (`fetchOnce`).
+  - `22` FastAPI application operations (`6` routers + `main.py` routes), `6` SQLite tables (with non-destructive `ALTER TABLE` column migrations preserving existing plans), `3` indexes.
+  - `22` backend unit/integration tests (`8` audit + `8` resource/security + `6` duration-planning/eval tests); `7` frontend skill-utility test groups (`test_skill_utils.js`).
+  - Offline evaluation suite (`backend/evals/roadmap_eval.py --mode offline`): `15` evaluated fixture plans across `7` scenarios and `12` pairwise duration comparisons scoring `1.0` `schema_valid_rate`, `1.0` `duration_compliance_rate`, `0.0` `duplicate_topic_rate`, `1.0` `project_alignment_rate`, `0.0` `prerequisite_order_violation_rate`, `1.0` `pairwise_duration_value_rate`, `0.857` prior-skill focus delta, and explicit truncation detection on synthetic baselines (`0` Gemini calls).
+  - `POST /api/generate` HTTP requests per click reduced from `4` (`fetchWithBackoff` 3+1) to `1` (`fetchOnce`); zero extra Gemini calls added for `scopePlan` planning.
   - Concurrent resource LLM calls bounded at `asyncio.Semaphore(3)`, cache TTL `24h`, GitHub file inspection cap `26` files (`<= 45 KB` each).
-- **Unmeasured (`needs measurement`):**
-  - End-to-end live latency speedup (NDJSON streaming vs blocking batch): `needs measurement`.
-  - Production cache hit rate (`resource_cache` / `skill_canonical_cache`): `needs measurement`.
-  - GitHub audit precision/recall across real student repositories: `needs measurement`.
-  - Real user completion/retention conversion: `needs measurement`.
+- **Unmeasured (`NOT YET MEASURED` / `needs measurement`):**
+  - Live multi-duration pairwise quality scores (`4W vs 5W vs 6W`), `live_successful_generation_rate`, and `live_average_generation_latency_ms` on fresh quota: `NOT YET MEASURED`.
+  - Production cache hit rate (`resource_cache` / `skill_canonical_cache`) & `live_resource_success_rate`: `NOT YET MEASURED`.
+  - GitHub audit precision/recall across real student repositories: `NOT YET MEASURED`.
+  - Real user completion/retention conversion: `NOT YET MEASURED`.
 
 ---
 
@@ -97,4 +98,41 @@ Implemented controls include:
    - Replace runtime Tailwind CDN with precompiled CSS and move rate limits/caches/jobs to Redis + Postgres + worker queue.
 
 ### Q12. What was the hardest engineering problem you solved in this project?
-Bridging unreliable non-deterministic LLMs cleanly with **authoritative state integrity**: making unknown/unseen skills flow cleanly without hardcoded domain trees (`html css` → `{ id, name }`), streaming multi-week resources fast without blocking sibling weeks or leaking fake placeholders on errors, enforcing deterministic anti-cheat/prompt-injection barriers inside GitHub audits, and catching the double-loop `429` amplification where frontend retries + backend retries compounded a 20/day free-tier cap.
+Bridging unreliable non-deterministic LLMs cleanly with **authoritative state integrity**: making unknown/unseen skills flow cleanly without hardcoded domain trees (`html css` → `{ id, name }`), compressing broad targets dynamically against `duration × hours_per_day` via `scopePlan`-first schemas and downstream exclusion (`deferredTopics`) instead of padding or fake mastery, streaming multi-week resources fast without leaking fake placeholders, enforcing deterministic anti-cheat barriers inside GitHub audits, and stopping `429` retry amplification.
+
+---
+
+## 3. Duration-Aware Dynamic Scope Planning: Deep-Dive Interview Q&A
+
+### Q13. What happens if someone selects 4 weeks for something that normally takes years to learn?
+**Actual Implemented Behavior:** SkillPath explicitly separates roadmap duration from complete domain mastery. Both [`roadmapService.js`](../frontend/js/services/roadmapService.js) and [`roadmap_validator.py`](../backend/services/roadmap_validator.py) treat `durationWeeks × (hoursPerDay × 7)` as a hard planning budget (`totalBudgetHours`). Inside the single `POST /api/generate` structured call, Gemini populates `scopePlan` **before** `weeks[]`: evaluating `breadthAssessment`, `dependencyOrder`, prioritizing prerequisites → core foundations → a realistic milestone inside `includedScope`, listing excess/advanced subjects explicitly inside `deferredTopics`, and setting an honest `"By the end of this roadmap, you should be able to ..."` outcome rendered in `#planScopeBanner`. Downstream resource prompts, quiz preparation, dynamic rubrics, and repo semantic review all receive `deferredTopics` with explicit exclusion instructions, and `validate_roadmap_structure` warns whenever a tight budget (`<= 45h`) overclaims `"complete mastery"`.
+
+### Q14. Why not hardcode curricula per domain or role?
+Hardcoded domain dictionaries fail immediately whenever a learner targets emerging frameworks, niche interdisciplinary skills, or non-programming workflows—and require code edits for every new technology. By separating deterministic formatting (`skillUtils.js` / `skill_service.py`) and structural graph/budget validation (`roadmap_validator.py`) from dynamic LLM scope reasoning (`scopePlan`), SkillPath supports arbitrary unseen targets (`"ChronoMesh v4 Coordinator"`, `"Bio-Polymer Acoustic Synthesis"`, `"Supply Chain Risk Analytics"`) with **zero source-code changes**.
+
+### Q15. How do 4-, 5-, and 6-week roadmaps differ without simple truncation or filler?
+Putting `scopePlan` before `weeks[]` inside the same JSON generation lets the planner adjust `includedScope`, `deferredTopics`, per-week `depthLevel`, `prerequisiteSkills`, objective granularity, and `miniProject` sophistication to match the total hours budget rather than dropping Weeks 5–6 or duplicating Week 1–4 topics across more cards. Programmatically, `validate_roadmap_structure` rejects duplicate `(title, focusSkills)` signatures (HTTP `422`), and `compare_duration_pair` in [`roadmap_eval.py`](../backend/evals/roadmap_eval.py) specifically flags `prefixTruncationDetected` when a longer plan merely repeats the shorter plan's weeks without adding novel skills or depth tiers.
+
+### Q16. How does prior knowledge (`existingSkills`) and `hoursPerDay` affect planning?
+`existingSkills` are excluded both deterministically from missing gaps and explicitly from weekly focus topics; `validate_roadmap_structure` tracks `knownSkillLeakCount` if a generated week teaches only already-known skills, while `scopePlan.startingContext` documents how saved hours get reallocated into prerequisites/applied depth. Meanwhile `#dailyStudyHours` (`0.5..16.0` backend, `1..4` UI presets) scales `weeklyHoursBudget` and `totalBudgetHours`, shaping both scope boundaries (`deferredTopics`) and downstream resource cache keys (`build_resource_cache_key`) so `4W @ 1h` (`28h`) and `4W @ 4h` (`112h`) generate distinctly calibrated curricula.
+
+### Q17. How do you validate AI-generated learning plans and prevent hallucinated/unrealistic roadmaps?
+Three layers:
+1. **Strict Structured Decoding:** Gemini emits machine-validated JSON matching `scopePlanSchema` + `weeks[]` before rendering.
+2. **Client + Server Structural Invariants (`422`):** `validateClientRoadmapStructure` and backend `validate_roadmap_structure` verify exact week count (`durationCompliant`), sequential `1..N` numbering, non-empty projects/objectives, duplicate topic rejection, project-to-taught token overlap (`projectAlignmentRate`), `deferredTopics` non-leakage (using phrase boundaries so foundational concepts aren't falsely conflated with strictly broader deferred specializations), and planner dependency inversion (`dependencyOrder` + `prerequisiteSkills`).
+3. **Zero Synthetic Fallbacks:** Failed generations display explicit retryable vs non-retryable errors cleanly without fabricating placeholder roadmaps.
+
+---
+
+## 4. Current Implementation vs. Industry-Scale Future Evolution
+
+> Strictly separating what is **currently built in `skillpath_final/`** from what would be added at **enterprise/high-volume scale**.
+
+| Capability Area | Current Implementation (`skillpath_final/`) | Industry-Scale Future Evolution |
+| --- | --- | --- |
+| **Prompt & Schema Versioning** | Prompts & schemas defined cleanly in `roadmapService.js`, `resource_service.py`, `roadmap_service.py`, `rubric_service.py`, tracked via Git. | Externalized prompt registry with immutable version IDs (`prompt_version` stored per DB `plan`), rollout configs, and instant rollback without redeploying backend/frontend bundles. |
+| **Evaluation Datasets & Regression Gates** | [`backend/evals/roadmap_eval.py`](../backend/evals/roadmap_eval.py) with `7` fixture scenarios, pairwise comparator, `--mode offline` (`0` calls) + SHA-256 cached `--mode live --max-calls`. | Versioned golden benchmark dataset (`100+` stratified learner profiles across breadth/prereqs/budgets) running in nightly CI regression gates blocking deploys when `pairwise_duration_value_rate`, alignment, or dependency scores regress. |
+| **Quality Judgment** | Deterministic invariant checks + pairwise structural heuristics (`compare_duration_pair`). | **LLM-as-judge** pairwise rubric scorers periodically **calibrated against human subject-matter curriculum reviewers** (Cohen's $\kappa$ alignment tracking against expert annotations). |
+| **Experimentation & Multi-Model Routing** | Single configurable env model (`GEMINI_MODEL`, default `gemini-3-flash-preview`). | Shadow traffic & online **A/B experimentation** comparing candidate models/providers (`flash-lite` vs `flash` vs `pro`) on completion, quiz pass rate, audit pass rate, p95 latency, and cost/plan. |
+| **Telemetry & Observability** | Safe structured server logs (`skillpath.app`, `skillpath.gemini`, `skillpath.audit`, `skillpath.ratelimit`) + DB progression states. | OpenTelemetry traces across plan → resource stream → audit stages, token/cost-per-plan dashboards, user drop-off telemetry (where learners abandon or fail quizzes), and automated latency/error SLO alerts. |
+| **Infrastructure & State** | Single-worker FastAPI (`--workers 1`) + WAL-mode SQLite (`DATABASE_PATH`) + in-process L1/single-flight maps + `asyncio.create_task` audits. | Horizontally scaled API pods backed by pooled **PostgreSQL**, **Redis** distributed caches/rate-limiters, and durable worker queues (**ARQ/Celery**) for repository audits and offline eval sweeps. |

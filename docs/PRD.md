@@ -38,7 +38,8 @@
 
 | Feature Area | Status | Notes from Actual Codebase |
 | --- | --- | --- |
-| **Study-plan generation (AI skeleton)** | **IMPLEMENTED** | Structured JSON generation via `POST /api/generate` (`gemini-3-flash-preview`), no synthetic fallback roadmap. |
+| **Study-plan generation (AI skeleton)** | **IMPLEMENTED** | Dynamic budget- & scope-aware `POST /api/generate` (`gemini-3-flash-preview`, `#planDuration` × `#dailyStudyHours`) populating `scopePlan` (`achievableOutcome`, `deferredTopics[]`, `dependencyOrder[]`, `includedScope[]`) before `weeks[]`; backed by client/server invariant validation (`422`), zero synthetic fallback. |
+| **Duration & study-time budget planning** | **IMPLEMENTED** | `#dailyStudyHours` (`1`–`4` hrs/day) paired with `#planDuration` (`4`–`6` wks) computes learning hours budget, adjusts scope breadth/depth & `depthLevel`/`prerequisiteSkills`, and surfaces `#planScopeBanner` (`"By the end of this roadmap..."` + deferred scope notes) while filtering resources/quizzes/rubrics against `deferredTopics`. |
 | **Resume-based input flow (PDF/TXT)** | **IMPLEMENTED** | Client-side PDF.js (`3.11.174`) / File API text extraction + AI match & editable badges; Retry UI on failure. |
 | **Manual input flow & role presets** | **IMPLEMENTED** | Interactive skill chips (`#existingSkillsChips`, `#missingSkillsChips`), presets/paths/projects/skill library from [`catalog.js`](../frontend/js/data/catalog.js). |
 | **Current-skills handling** | **IMPLEMENTED** | Passed cleanly as `{ id, name, normalizedKey, aliases }` and excluded from missing skill gaps and curriculum prompts. |
@@ -99,10 +100,11 @@
 3. **Ephemeral Client `localStorage` Token Identity:** `POST /api/generate`, CORS (`ALLOWED_ORIGINS`), startup secret validation, and application rate limiting are hardened, though cross-device user login accounts remain unimplemented.
 4. **CDN Tailwind Runtime Script:** `index.html` loads `https://cdn.tailwindcss.com` in-browser rather than a compiled production CSS bundle (acceptable temporarily for demo deployments).
 
-### Remaining External Blockers
+### Remaining External & Scale Blockers
 *(Detailed with updated controls in [`DEPLOYMENT.md`](./DEPLOYMENT.md).)*
 - Exhausted Free Tier Gemini API quota (`20/day`) requiring billing/quota upgrade before public traffic.
 - Stateful single-worker (`--workers 1`) hosting + persistent storage volume configuration for SQLite (`DATABASE_PATH`) and TLS origin deployment (`ALLOWED_ORIGINS` + `frontend/config.js`).
+- **Live Quality Benchmark Coverage:** Deterministic validation and offline evaluation (`evals/roadmap_eval.py`) pass across 15 fixture plans (`1.0` schema/alignment/pairwise value rates), whereas live Gemini multi-duration A/B quality, generation latency distributions, and human curriculum calibration metrics remain `NOT YET MEASURED` under free-tier quota limits.
 
 ### Potential Future Features
 - OAuth / email-password user accounts linked to `learner_id`.

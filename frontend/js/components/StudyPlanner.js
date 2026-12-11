@@ -443,6 +443,7 @@ async function handleFormSubmit(event) {
     const existingRaw = existingEl?.value.trim() || '';
     const missingRaw = missingEl?.value.trim() || '';
     const weeksCount = parseInt(document.getElementById('planDuration')?.value || '6', 10);
+    const hoursPerDay = parseFloat(document.getElementById('dailyStudyHours')?.value || '2') || 2;
 
     if (!targetRole) {
         if (targetRoleInput) targetRoleInput.focus();
@@ -524,14 +525,14 @@ async function handleFormSubmit(event) {
             }
 
             // 3. Generate AI roadmap skeleton (real AbortController timeout inside callGeminiApi)
-            setStage('generate', `Generating roadmap for ${targetRole} (${weeksCount} weeks)...`);
+            setStage('generate', `Generating ${hoursPerDay}h/day ${weeksCount}-week roadmap for ${targetRole}...`);
             const generated = await fetchStudyPlanFromGemini(
                 targetRole,
                 existingStructured,
                 missingStructured,
                 weeksCount,
                 canonicalAliasMap,
-                { timeoutMs: CONFIG.TIMEOUT_MS }
+                { timeoutMs: CONFIG.TIMEOUT_MS, hoursPerDay }
             );
 
             // 4. Register plan on backend SQLite (unlocking Week 1, building initial rubrics)
@@ -540,6 +541,12 @@ async function handleFormSubmit(event) {
                 currentPlan = await registerPlanOnBackend(generated, { timeoutMs: 25000 });
             } catch (regErr) {
                 console.warn('Backend plan registration failed:', regErr);
+                if (regErr?.status === 422 || regErr?.status === 400 || regErr?.status === 401 || regErr?.status === 403 || regErr?.status === 429) {
+                    if (regErr.status === 422) {
+                        regErr.retryable = true;
+                    }
+                    throw regErr;
+                }
                 currentPlan = generated;
             }
             _lastFailedRoadmapPayload = null;
@@ -548,7 +555,7 @@ async function handleFormSubmit(event) {
             showToast(`Your ${weeksCount}-week ${targetRole} roadmap is ready! Loading Week 1 resources...`, 'success');
         } catch (error) {
             console.error('Roadmap generation failed:', error);
-            _lastFailedRoadmapPayload = { targetRole, existingRaw, missingRaw, weeksCount };
+            _lastFailedRoadmapPayload = { targetRole, existingRaw, missingRaw, weeksCount, hoursPerDay };
             const errBox = document.getElementById('planErrorContainer');
             const errMsg = document.getElementById('planErrorMessage');
             const retryBtn = document.getElementById('planRetryBtn');

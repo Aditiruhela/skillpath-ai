@@ -19,6 +19,8 @@ class PlanWeekInput(BaseModel):
     learningObjectives: List[str] = Field(default_factory=list)
     resources: List[dict[str, Any]] = Field(default_factory=list)
     estimatedHours: str = Field(default="6-8 hrs/week", max_length=80)
+    depthLevel: Optional[str] = Field(default=None, max_length=60)
+    prerequisiteSkills: List[str] = Field(default_factory=list)
     miniProject: str = Field(..., min_length=1, max_length=3000)
     projectSpec: Optional[dict[str, Any]] = Field(default=None)
     quiz: dict[str, Any] = Field(default_factory=lambda: {"questions": []})
@@ -32,6 +34,10 @@ class RegisterPlanRequest(BaseModel):
     existingSkills: List[Any] = Field(default_factory=list)
     missingSkills: List[Any] = Field(default_factory=list)
     hideKnown: Optional[bool] = Field(default=None)
+    requestedDurationWeeks: Optional[int] = Field(default=None, ge=1, le=24)
+    hoursPerDay: Optional[float] = Field(default=None, ge=0.5, le=16.0)
+    totalBudgetHours: Optional[float] = Field(default=None, ge=1.0, le=3000.0)
+    scopePlan: Optional[dict[str, Any]] = Field(default=None)
     createdAt: Optional[str] = None
     weeks: List[PlanWeekInput] = Field(..., min_length=1, max_length=24)
 
@@ -55,6 +61,8 @@ class ResourceBatchRequest(BaseModel):
     targetRole: str = Field(..., min_length=1, max_length=150)
     existingSkills: List[Any] = Field(default_factory=list)
     tasks: List[ResourceWeekTask] = Field(..., min_length=1, max_length=24)
+    hoursPerDay: Optional[float] = Field(default=None, ge=0.5, le=16.0)
+    scopePlan: Optional[dict[str, Any]] = Field(default=None)
     bypassCache: bool = False
 
 
@@ -63,6 +71,8 @@ class SingleResourceRequest(BaseModel):
     targetRole: str = Field(..., min_length=1, max_length=150)
     existingSkills: List[Any] = Field(default_factory=list)
     task: ResourceWeekTask
+    hoursPerDay: Optional[float] = Field(default=None, ge=0.5, le=16.0)
+    scopePlan: Optional[dict[str, Any]] = Field(default=None)
     bypassCache: bool = False
 
 

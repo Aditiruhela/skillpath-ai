@@ -12,3 +12,4 @@
 window.SKILLPATH_CONFIG = window.SKILLPATH_CONFIG || {
     API_BASE_URL: 'https://skillpath-backend-oyhv.onrender.com'
 };
+

@@ -74,16 +74,30 @@ def build_resource_cache_key(
     focus_skills: list[Any],
     topic: str,
     difficulty: str = "Intermediate",
+    hours_per_day: Optional[float] = None,
+    scope_plan: Optional[dict[str, Any]] = None,
 ) -> str:
     """Create a deterministic normalized cache key for a resource lookup context."""
     skill_strs = skill_display_names(focus_skills or [])
     normalized_skills = sorted({_normalize_text(s) for s in skill_strs if _normalize_text(s)})
-    canonical_payload = {
+    canonical_payload: dict[str, Any] = {
         "role": _normalize_text(target_role),
         "skills": normalized_skills,
         "topic": _normalize_text(topic),
         "difficulty": _normalize_text(difficulty or "Intermediate"),
     }
+    if hours_per_day is not None:
+        canonical_payload["hoursPerDay"] = round(float(hours_per_day), 2)
+    if isinstance(scope_plan, dict) and scope_plan:
+        deferred = sorted(
+            {_normalize_text(str(d)) for d in (scope_plan.get("deferredTopics") or []) if _normalize_text(str(d))}
+        )
+        outcome = _normalize_text(str(scope_plan.get("achievableOutcome") or ""))[:140]
+        if deferred or outcome:
+            canonical_payload["scope"] = {
+                "deferred": deferred,
+                "outcome": outcome,
+            }
     digest = hashlib.sha256(json.dumps(canonical_payload, sort_keys=True).encode("utf-8")).hexdigest()[:24]
     return f"rescache_{digest}"
 
@@ -226,6 +240,8 @@ async def _fetch_resources_from_llm(
     target_role: str,
     existing_skills: list[str],
     task: ResourceWeekTask,
+    hours_per_day: Optional[float] = None,
+    scope_plan: Optional[dict[str, Any]] = None,
 ) -> list[dict[str, Any]]:
     skill_names = skill_display_names(task.focusSkills)
     known_names = skill_display_names(existing_skills)
@@ -233,10 +249,28 @@ async def _fetch_resources_from_llm(
     known_str = ", ".join(known_names) if known_names else "None"
     objectives_str = "; ".join(task.learningObjectives[:3]) if task.learningObjectives else task.title
 
+    scope_notes: list[str] = []
+    if hours_per_day is not None:
+        scope_notes.append(
+            f"Study Time Budget: ~{round(float(hours_per_day), 2)} hours/day (~{round(float(hours_per_day) * 7.0, 1)} hours/week)"
+        )
+    if isinstance(scope_plan, dict):
+        outcome = str(scope_plan.get("achievableOutcome") or "").strip()
+        if outcome:
+            scope_notes.append(f"Scoped Roadmap Outcome: {outcome[:240]}")
+        deferred = [str(d).strip() for d in (scope_plan.get("deferredTopics") or []) if str(d).strip()]
+        if deferred:
+            scope_notes.append(
+                f"Deferred / Out-of-Scope Topics (DO NOT select resources for these): {', '.join(deferred[:10])}"
+            )
+    scope_block = ("\n" + "\n".join(scope_notes) + "\n\n") if scope_notes else "\n\n"
+
     system_instruction = (
         "You are an expert technical curriculum researcher. Return 3 high-quality, reputable, "
         "and relevant learning resources tailored to the skill, topic, difficulty level, and "
-        "learning objectives. Choose whichever real, authoritative sources and formats best fit "
+        "learning objectives. Maintain equally high resource quality regardless of roadmap length—"
+        "adapt breadth to the scoped module and avoid recommending deferred advanced topics. "
+        "Choose whichever real, authoritative sources and formats best fit "
         "this specific topic—do not force any predetermined platform list or use placeholders."
     )
     prompt = (
@@ -245,7 +279,8 @@ async def _fetch_resources_from_llm(
         f'Focus Skills: [{skills_str}]\n'
         f'Difficulty Level: {task.difficulty}\n'
         f'Learner Already Knows (skip basics of these): [{known_str}]\n'
-        f'Learning Goals: {objectives_str}\n\n'
+        f'Learning Goals: {objectives_str}'
+        f'{scope_block}'
         "Return 3 curated learning resources mixing formats (e.g. documentation, video walkthrough, "
         "interactive guide, or course) with accurate searchable titles."
     )
@@ -264,10 +299,18 @@ async def _run_controlled_resource_fetch(
     target_role: str,
     existing_skills: list[str],
     task: ResourceWeekTask,
+    hours_per_day: Optional[float] = None,
+    scope_plan: Optional[dict[str, Any]] = None,
 ) -> list[dict[str, Any]]:
     sem = _get_loop_semaphore()
     async with sem:
-        resources = await _fetch_resources_from_llm(target_role, existing_skills, task)
+        resources = await _fetch_resources_from_llm(
+            target_role,
+            existing_skills,
+            task,
+            hours_per_day=hours_per_day,
+            scope_plan=scope_plan,
+        )
         _write_cached_resources(
             cache_key=cache_key,
             topic=task.title,
@@ -318,6 +361,8 @@ async def generate_resources_for_week(
     bypass_cache: bool = False,
     plan_id: Optional[str] = None,
     learner_id: Optional[str] = None,
+    hours_per_day: Optional[float] = None,
+    scope_plan: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """
     Resolve resources for a single week with caching, single-flight deduplication,
@@ -329,6 +374,8 @@ async def generate_resources_for_week(
         focus_skills=task.focusSkills or [task.title],
         topic=task.title,
         difficulty=task.difficulty,
+        hours_per_day=hours_per_day,
+        scope_plan=scope_plan,
     )
 
     if not bypass_cache:
@@ -358,6 +405,8 @@ async def generate_resources_for_week(
                 target_role=target_role,
                 existing_skills=existing_skills,
                 task=task,
+                hours_per_day=hours_per_day,
+                scope_plan=scope_plan,
             )
             shared_task = asyncio.create_task(coro)
             if not bypass_cache:
@@ -453,6 +502,8 @@ async def generate_resources_batch(
             bypass_cache=req.bypassCache,
             plan_id=req.planId,
             learner_id=learner_id,
+            hours_per_day=req.hoursPerDay,
+            scope_plan=req.scopePlan,
         )
         for t in tasks
     ]
@@ -485,6 +536,8 @@ async def stream_resources_ndjson(
                 bypass_cache=req.bypassCache,
                 plan_id=req.planId,
                 learner_id=learner_id,
+                hours_per_day=req.hoursPerDay,
+                scope_plan=req.scopePlan,
             )
         )
         for t in tasks

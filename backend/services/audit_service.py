@@ -282,6 +282,7 @@ async def _run_semantic_review_if_available(
     snapshot: GitHubRepoSnapshot,
     rubric: dict[str, Any],
     deterministic_checks: list[dict[str, Any]],
+    scope_plan: Optional[dict[str, Any]] = None,
 ) -> Optional[dict[str, Any]]:
     """
     Use Gemini to semantically check whether code genuinely implements the rubric
@@ -315,10 +316,22 @@ async def _run_semantic_review_if_available(
         "Evaluate ONLY what is actually implemented in the source code. Cite real file paths and symbols you observed."
     )
 
+    deferred = (scope_plan or {}).get("deferredTopics") or []
+    scope_line = (
+        f"Scoped Roadmap Outcome: {scope_plan.get('achievableOutcome')}\n"
+        if isinstance(scope_plan, dict) and scope_plan.get("achievableOutcome")
+        else ""
+    )
+    deferred_line = (
+        f"Deferred/Out-of-Scope Topics (DO NOT penalize for omitting these): {json.dumps(deferred[:12])}\n"
+        if deferred
+        else ""
+    )
     prompt = (
         f"Project Title: {rubric.get('projectTitle')}\n"
         f"Target Role: {rubric.get('targetRole')}\n"
         f"Focus Skills: {', '.join(skill_display_names(rubric.get('focusSkills', [])))}\n"
+        f"{scope_line}{deferred_line}"
         f"Functional Expectations: {json.dumps(rubric.get('functionalExpectations', []))}\n"
         f"Deterministic Pre-Checks: {json.dumps([{ 'id': c['id'], 'status': c['status'], 'evidence': c['evidence'] } for c in deterministic_checks])}\n\n"
         f"{start_tag}\n"
@@ -636,7 +649,17 @@ async def execute_audit_job(submission_id: str) -> dict[str, Any]:
                 "SELECT title, focus_skills_json, learning_objectives_json, mini_project FROM plan_weeks WHERE plan_id = ? AND week_number = ?",
                 (plan_id, week_number),
             ).fetchone()
-            target_role = conn.execute("SELECT target_role FROM plans WHERE id = ?", (plan_id,)).fetchone()
+            target_role = conn.execute(
+                "SELECT target_role, scope_plan_json FROM plans WHERE id = ?",
+                (plan_id,),
+            ).fetchone()
+        plan_scope: dict[str, Any] = {}
+        if target_role and "scope_plan_json" in target_role.keys() and target_role["scope_plan_json"]:
+            try:
+                plan_scope = json.loads(target_role["scope_plan_json"])
+            except ValueError:
+                plan_scope = {}
+
         async def _perform_audit():
             active_rubric = rubric
             if active_rubric.get("generatedBy") not in ("ai", "project_spec") and week_ctx and target_role:
@@ -647,6 +670,7 @@ async def execute_audit_job(submission_id: str) -> dict[str, Any]:
                     focus_skills=raw_focus,
                     mini_project=week_ctx["mini_project"],
                     learning_objectives=json.loads(week_ctx["learning_objectives_json"]),
+                    scope_plan=plan_scope or None,
                 )
             snapshot = await fetch_repository_snapshot(
                 parsed_url,
@@ -654,7 +678,9 @@ async def execute_audit_job(submission_id: str) -> dict[str, Any]:
             )
             summary = analyze_repository_snapshot(snapshot, active_rubric)
             det_checks = _evaluate_deterministic_checks(snapshot, summary, active_rubric)
-            semantic_review = await _run_semantic_review_if_available(snapshot, active_rubric, det_checks)
+            semantic_review = await _run_semantic_review_if_available(
+                snapshot, active_rubric, det_checks, scope_plan=plan_scope or None
+            )
             verdict = _combine_audit_verdict(det_checks, active_rubric, semantic_review)
             return snapshot, summary, verdict
 
